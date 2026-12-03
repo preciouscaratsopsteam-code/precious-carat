@@ -5,7 +5,7 @@ Two jobs live in this folder:
 | Job | Events | State on 3 Dec 2026 |
 |---|---|---|
 | `meta_order_stages.py` | `OrderConfirmed`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `OrderRTO` | live, see [Order-status events](#order-status-events-26-nov-2026) |
-| `meta_capi_sync.py` | `Purchase` with a weighted value (cash on delivery at half its total) | built, **not switched on**: its workflow is disabled in GitHub and `META_CAPI_START` is not set. Until the switch-on, Meta's Purchase comes from GoKwik (server and browser, full value). Steps: [Purchase with a weighted value](#purchase-with-a-weighted-value-3-dec-2026). |
+| `meta_capi_sync.py` | `Purchase` with a weighted value (cash on delivery at half its total) | built, **not switched on**: its workflow is disabled in GitHub and `META_CAPI_START` is not set. Until the switch-on, Meta's Purchase is GoKwik's server event (full value); the browser one has been dropped since 3 Dec. Steps: [Purchase with a weighted value](#purchase-with-a-weighted-value-3-dec-2026). |
 
 ## Order-status events (26 Nov 2026)
 
@@ -74,10 +74,11 @@ longer than that the missed changes are dropped (`too old` in the run's totals).
 restrictions ("core setup") on, and on such a dataset Meta blocks every new custom event until
 someone with full control confirms it: Events Manager → the dataset → Settings → Data controls →
 Manage event blocking → Review. The API still answers `events_received`, so the job cannot tell.
-The 16 events sent on 26-29 Nov were dropped this way; events sent after the confirmation on
-29 Nov are counted (`OrderCancelled` and `OrderRTO` seen in Meta's numbers by 3 Dec; no order has
-reached the other three stages since). To send a dropped stage again, set its record in the
-metafield from `sent` to `pending`. The same applies to any event name added later.
+The 16 events sent on 26-29 Nov were dropped this way. The five names were confirmed on 29 Nov
+and events sent since then are counted. On 3 Dec the 14 dropped events still inside Meta's 7-day
+limit were sent again, by setting their records in the metafield from `sent` to `pending` (the job
+then retries them with the original time), and Meta counted all 14; the other 2 had expired. The
+same applies to any event name added later.
 
 **Logs.** This repository is public and so are its Actions logs, so scheduled runs print totals
 only. Order numbers and stages appear only with the `verbose` input.
@@ -123,16 +124,16 @@ of them uses, so Meta would count it next to them:
 
 | Sender on 3 Dec | Value | What has to happen |
 |---|---|---|
-| GoKwik's checkout script in the browser (`fbq` Purchase, id `Gokwik_…`), plus the server copy Meta makes of every browser event | full | dropped by `snippets/meta-pixel-guard.liquid` once `layout/theme.liquid` renders it |
+| GoKwik's checkout script in the browser (`fbq` Purchase, id `Gokwik_…`), plus the server copy Meta makes of every browser event | full | dropped by `snippets/meta-pixel-guard.liquid` since 3 Dec 2026, 15:51 UTC |
 | GoKwik's server (KwikAds → Meta), one per order | full | GoKwik has to switch it off: the Purchase event only, `InitiateCheckout` and `AddPaymentInfo` stay. Not something this repository can do. |
 | `meta_capi_sync.py` (this job) | weighted | switched on with `META_CAPI_START` |
 
 ## Switching it on
 
-1. **Browser guard.** Push `snippets/meta-pixel-guard.liquid`; when the theme has it, push the
-   `{% render 'meta-pixel-guard' %}` line in `layout/theme.liquid` (above the GoKwik snippet). Two
-   pushes, because Shopify's GitHub sync does not apply a push in one step. Safe at any time:
-   GoKwik's server Purchase keeps arriving, which was the state from 1 to 26 Nov.
+1. **Browser guard.** Done on 3 Dec 2026: `snippets/meta-pixel-guard.liquid` went live at 15:48 UTC
+   and its `{% render %}` line in `layout/theme.liquid` at 15:51 UTC, in two pushes because
+   Shopify's GitHub sync does not apply a push in one step. GoKwik's server Purchase keeps
+   arriving, which was also the state from 1 to 26 Nov.
 2. **GoKwik.** Ask GoKwik to stop sending the Purchase event to Meta for this store and note the
    time it took effect.
 3. **This job.** `gh variable set META_CAPI_START --body <that time in UTC, e.g. 2026-12-05T10:30:00Z>`,
