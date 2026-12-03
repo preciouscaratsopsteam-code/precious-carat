@@ -1,19 +1,36 @@
-# Meta Conversions API: one "Purchase" with value for every GoKwik order.
-# GoKwik orders never pass through Shopify checkout, so no pixel can fire a Purchase for them
-# (see marketing/meta-capi/README.md). This job polls the Admin API every 5 minutes and posts each
-# new GoKwik order to Meta, then tags it meta-capi-sent so it is never sent twice. Stateless: the tag
-# is the state, META_CAPI_START stops the first run from back-filling.
+# Meta Conversions API: one "Purchase" for every GoKwik order, with a weighted value.
+# A prepaid order is sent at its full total, a cash-on-delivery order at META_COD_VALUE_WEIGHT of
+# it, so ad sets that optimise for purchase value favour prepaid buyers.
+#
+# This has to be the only Purchase Meta receives. Before switching it on, GoKwik's own Purchase to
+# Meta must be off and the browser one dropped: marketing/meta-capi/README.md, "Purchase with a
+# weighted value". Until the repository variable META_CAPI_START holds the switch-on time, runs
+# send nothing:
+#   gh variable set META_CAPI_START --body 2026-12-05T10:30:00Z     (the moment GoKwik's Purchase went off)
+#
+# The job polls the Admin API and tags each order it has sent (meta-capi-sent), so runs are
+# stateless and an order is never sent twice. This repository is public and so are these logs:
+# runs print totals only.
 name: Meta CAPI purchase sync
 
 on:
   schedule:
+    # GitHub starts scheduled workflows when it has capacity: in this repository a 5-minute cron
+    # has meant 2 to 6 runs a day. The event time is the order time, whenever the run happens.
     - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Only list what would be sent'
+        description: 'Only count what would be sent (nothing is sent or tagged)'
+        type: boolean
+        default: true
+      verbose:
+        description: 'Print order numbers and values (this log is public)'
         type: boolean
         default: false
+      since:
+        description: 'Dry run only: count orders placed after this time (ISO, e.g. 2026-12-01T00:00:00Z)'
+        type: string
 
 concurrency:
   group: meta-capi
@@ -29,11 +46,26 @@ jobs:
       SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
       META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
       META_CAPI_TOKEN: ${{ secrets.META_CAPI_TOKEN }}
-      META_CAPI_START: '2026-10-15T14:23:00Z'
+      # Switch-on time. Orders placed before it are never sent: they were reported by GoKwik.
+      META_CAPI_START: ${{ vars.META_CAPI_START }}
+      # Share of a cash-on-delivery order's total that is sent as its value (prepaid: 1).
+      META_COD_VALUE_WEIGHT: '0.5'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           sparse-checkout: marketing/meta-capi
       - name: Send new GoKwik orders to Meta
+        shell: bash
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          VERBOSE: ${{ inputs.verbose }}
+          SINCE: ${{ inputs.since }}
         run: |
-          python3 marketing/meta-capi/meta_capi_sync.py sync --no-state ${{ inputs.dry_run && '--dry-run' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          args=(--no-state)
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+            if [ -n "$SINCE" ]; then args+=(--since "$SINCE"); fi
+          fi
+          if [ "$VERBOSE" = "true" ]; then args+=(--verbose); fi
+          python3 marketing/meta-capi/meta_capi_sync.py sync "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -2,10 +2,10 @@
 
 Two jobs live in this folder:
 
-| Job | Events | State on 26 Nov 2026 |
+| Job | Events | State on 3 Dec 2026 |
 |---|---|---|
 | `meta_order_stages.py` | `OrderConfirmed`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `OrderRTO` | live, see [Order-status events](#order-status-events-26-nov-2026) |
-| `meta_capi_sync.py` | `Purchase` | **off**: its workflow has been disabled in GitHub since 24 Oct 2026 (last order tagged `meta-capi-sent`: #1079). Meta still receives one server Purchase per order, so the sender is GoKwik's server (inferred from the counts, not seen in GoKwik). The part of this file below the order-status section describes the job as built on 15 Oct. Do not turn it back on while GoKwik sends Purchase, or every order counts twice. |
+| `meta_capi_sync.py` | `Purchase` with a weighted value (cash on delivery at half its total) | built, **not switched on**: its workflow is disabled in GitHub and `META_CAPI_START` is not set. Until the switch-on, Meta's Purchase comes from GoKwik (server and browser, full value). Steps: [Purchase with a weighted value](#purchase-with-a-weighted-value-3-dec-2026). |
 
 ## Order-status events (26 Nov 2026)
 
@@ -70,6 +70,15 @@ sent (no back-fill), and `OrderConfirmed` is only sent for orders placed after i
 confirmation tag carries no timestamp. Meta refuses events older than 7 days, so after an outage
 longer than that the missed changes are dropped (`too old` in the run's totals).
 
+**New event names must be confirmed in Events Manager.** This dataset has Meta's data
+restrictions ("core setup") on, and on such a dataset Meta blocks every new custom event until
+someone with full control confirms it: Events Manager → the dataset → Settings → Data controls →
+Manage event blocking → Review. The API still answers `events_received`, so the job cannot tell.
+The 16 events sent on 26-29 Nov were dropped this way; events sent after the confirmation on
+29 Nov are counted (`OrderCancelled` and `OrderRTO` seen in Meta's numbers by 3 Dec; no order has
+reached the other three stages since). To send a dropped stage again, set its record in the
+metafield from `sent` to `pending`. The same applies to any event name added later.
+
 **Logs.** This repository is public and so are its Actions logs, so scheduled runs print totals
 only. Order numbers and stages appear only with the `verbose` input.
 
@@ -87,13 +96,105 @@ Secrets are the ones `meta_capi_sync.py` uses: `SHOPIFY_SHOP`, `SHOPIFY_CLIENT_I
 
 ---
 
-# Purchase for GoKwik orders (15 Oct 2026, workflow disabled since 24 Oct)
+# Purchase with a weighted value (3 Dec 2026)
 
-## Why Purchases reach Meta without a value (15 Oct 2026 check)
+Brief (3 Dec 2026): Meta should learn that a prepaid order is worth more than a cash-on-delivery
+order, so the Purchase value it receives is weighted.
+
+| Order | Value sent to Meta |
+|---|---|
+| Prepaid (UPI, cards, Snapmint, …) | the order total |
+| Cash on delivery | 0.5 × the order total (a ₹10,000 pukhraj is sent as ₹5,000) |
+| Partial COD (a token paid upfront, the rest on delivery) | 0.5 × the order total, like COD (decided 3 Dec; the brief names only COD and prepaid, and 1 of the last 97 orders was Partial COD) |
+
+The weight is `META_COD_VALUE_WEIGHT` in `.github/workflows/meta-capi.yml`. For scale: of 51 COD
+orders placed 10 Oct-19 Nov 2026, 10 were delivered and paid (18% of their value), 26 were
+cancelled, 13 came back (RTO) and 2 were still open on 3 Dec; none of the 13 prepaid orders was
+cancelled or came back.
+
+**What it steers.** Only ad sets whose performance goal is "maximise value of conversions". On
+3 Dec the one active ad set (`DynamicRetargetingAds_Purchase`, campaign `8x_Remarketing_Purchase`)
+has that goal. An ad set that maximises the number of purchases ignores the value.
+
+**It has to be the only Purchase.** Meta merges two Purchases only when they share an event id.
+GoKwik's browser and server Purchase are merged today (Ads Manager showed one purchase per order,
+at the order total, on 27-29 Nov). The weighted event carries the Shopify order id, which neither
+of them uses, so Meta would count it next to them:
+
+| Sender on 3 Dec | Value | What has to happen |
+|---|---|---|
+| GoKwik's checkout script in the browser (`fbq` Purchase, id `Gokwik_…`), plus the server copy Meta makes of every browser event | full | dropped by `snippets/meta-pixel-guard.liquid` once `layout/theme.liquid` renders it |
+| GoKwik's server (KwikAds → Meta), one per order | full | GoKwik has to switch it off: the Purchase event only, `InitiateCheckout` and `AddPaymentInfo` stay. Not something this repository can do. |
+| `meta_capi_sync.py` (this job) | weighted | switched on with `META_CAPI_START` |
+
+## Switching it on
+
+1. **Browser guard.** Push `snippets/meta-pixel-guard.liquid`; when the theme has it, push the
+   `{% render 'meta-pixel-guard' %}` line in `layout/theme.liquid` (above the GoKwik snippet). Two
+   pushes, because Shopify's GitHub sync does not apply a push in one step. Safe at any time:
+   GoKwik's server Purchase keeps arriving, which was the state from 1 to 26 Nov.
+2. **GoKwik.** Ask GoKwik to stop sending the Purchase event to Meta for this store and note the
+   time it took effect.
+3. **This job.** `gh variable set META_CAPI_START --body <that time in UTC, e.g. 2026-12-05T10:30:00Z>`,
+   then `gh workflow enable meta-capi.yml`. Orders placed before that time are never sent, so
+   nothing is reported twice; orders placed after it go out with the next run. Until the variable
+   exists a run sends nothing ("not switched on").
+4. **Check.** Actions → *Meta CAPI purchase sync* → Run workflow with *dry run* counts what the
+   next run would send, split by payment. In Meta, server Purchases per day should equal the
+   orders the job sent, and browser Purchases should be zero.
+
+Do steps 2 and 3 together. Between them Meta receives no Purchase, but no order is lost: the job
+sends every order placed after the switch-on time, with the order's own time.
+
+## What changes in Meta's numbers
+
+- Purchase value and ROAS in Ads Manager drop, by design: on the orders of Oct-Dec 2026 the
+  weighted total is 58% of the real one. Compare revenue in Shopify, not in Ads Manager.
+- An order cancelled before the job reaches it is never sent (GoKwik reported every order the
+  moment it was placed).
+- Events arrive late. GitHub starts this schedule 2 to 6 times a day, so a Purchase reaches Meta
+  hours after the order; its event time is still the order time. For minutes instead of hours,
+  let Shopify Flow start the workflow on "Order created" (Send HTTP request, `POST`
+  `https://api.github.com/repos/<owner>/<repo>/actions/workflows/meta-capi.yml/dispatches`, body
+  `{"ref":"main","inputs":{"dry_run":"false"}}`, a GitHub token with Actions write access as a Flow
+  secret). Not set up and not tested.
+
+## How the job works
+
+`.github/workflows/meta-capi.yml` runs `meta_capi_sync.py sync --no-state` on a hosted runner. Each
+run: Admin API token via the preciouscarats app's client-credentials grant → orders placed after
+`META_CAPI_START` (and within Meta's 7-day limit) without the `meta-capi-sent` tag → for each
+GoKwik order that is not a test, not ₹0 and not cancelled: POST the Purchase to Meta → tag the
+order. The tag is the state, so runs are idempotent.
+
+- **Payment type** comes from GoKwik's `Payment_Method` order attribute (`Cash on Delivery`,
+  `Partial COD`, `UPI`, `Cards`, `Snapmint`), which agreed with GoKwik's `COD` / `PPCOD-…` tags on
+  all 100 orders checked. The financial status is not used: a COD order turns `PAID` once the
+  courier's cash is recorded.
+- **Payload**: `event_id` = the Shopify order id, `event_time` = the order time, `value` = the
+  weighted total, `currency`, `order_id`, `content_ids` / `contents` = Shopify variant ids (the
+  catalogue's item id) with the prices charged, hashed email / phone / name / address /
+  `external_id`, and GoKwik's `customer_ip` / `user_agent`, `_fbp` / `_fbc` order attributes.
+  `event_source_url` is the page GoKwik recorded, moved to `www.preciouscarats.com` (GoKwik stores
+  the myshopify.com address).
+- **Logs** are public: runs print totals only; order numbers and values need the `verbose` input.
+
+Secrets: `SHOPIFY_SHOP`, `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET`, `META_PIXEL_ID`,
+`META_CAPI_TOKEN` (system-user token). Variable: `META_CAPI_START`.
+
+```bash
+python3 marketing/meta-capi/test_capi_sync.py             # rules check, no network
+# with the five secrets in .env at the repo root:
+python3 marketing/meta-capi/meta_capi_sync.py token                       # check both credentials
+python3 marketing/meta-capi/meta_capi_sync.py sync --dry-run --verbose --since 2026-12-01T00:00:00Z
+python3 marketing/meta-capi/meta_capi_sync.py send --order "#1068" --test-code TEST12345   # Test events only
+```
+
+## Background: why GoKwik orders need a server-side Purchase (15 Oct 2026)
 
 GoKwik orders are created through the Admin API by the GoKwik app (order `sourceName` =
 `430003159041`, no channel, no customer journey). They never pass through Shopify checkout, so
-Shopify's `checkout_completed` customer event never fires for them — and that event is the only
+Shopify's `checkout_completed` customer event never fires for them, and that event is the only
 trigger for the two Shopify-side Purchase senders:
 
 | Sender | What it is | Purchase for GoKwik orders? |
@@ -102,63 +203,26 @@ trigger for the two Shopify-side Purchase senders:
 | GoKwik **KwikPass** web pixel (`enabledEvents: Purchase,InitiateCheckout,AddPaymentInfo`) | renames Shopify events to Meta names, posts to `gkx.gokwik.co/ka/api/v1/e/op5` (KwikAds), value = checkout total | never fires |
 | Custom pixel 196706674 | Bing UET only | n/a |
 | Theme code | only a Meta `Contact` event on WhatsApp clicks; GoKwik snippet's `fbpixel` setting is blank | n/a |
-| **GoKwik backend → Meta CAPI (KwikAds, `platform=META, isActive=true`)** | server event sent by GoKwik when it confirms the order | **yes — the only source, and the one arriving without `value`** |
+| **GoKwik backend → Meta CAPI (KwikAds, `platform=META, isActive=true`)** | server event sent by GoKwik when it confirms the order | yes |
 
-So "Shopify fires before it has GoKwik's value" cannot happen; the valueless events are GoKwik's
-server events (or the two ₹0 test orders of 12 Oct, #1065 / #1066).
-
-## The fix
-
-Two options; **A is the clean one, B is the one we control.** Do not run both senders with values,
-or every GoKwik order counts twice.
-
-**A. GoKwik sends the value.** Raise a ticket with GoKwik (KwikAds → Meta CAPI): Purchase events
-for merchant 197l176uoi97 arrive without `value` / `currency`; attach two event IDs from Events
-Manager. Nothing to build; attribution keeps GoKwik's fbp/fbc if they send them.
-
-**B. We send the Purchase ourselves** (this folder): Shopify Flow posts every GoKwik order to
-Meta's Conversions API with value, currency, order id, catalog line items, hashed email / phone /
-name / address, the buyer's IP + user agent (GoKwik writes them on the order) and `fbc` rebuilt
-from the `fbclid` in the landing URL. `event_id` = the Shopify order id, so if GoKwik's event
-uses the same id Meta dedups them; if it does not, **switch off Purchase in GoKwik's Meta
-integration** (GoKwik dashboard → KwikAds / Analytics → Meta) before turning this on.
-
-## What runs now (15 Oct 2026)
-
-**GitHub Actions, every 5 minutes** — `.github/workflows/meta-capi.yml` runs
-`meta_capi_sync.py sync --no-state` on a hosted runner (free for this public repo; nothing runs
-on anyone's machine). Each run: Admin API token via the preciouscarats app's client-credentials
-grant → orders created after `META_CAPI_START` without the `meta-capi-sent` tag → for each GoKwik
-order that is not a test, not ₹0 and not cancelled: POST the Purchase to Meta → tag the order.
-The tag is the state, so runs are idempotent; Meta also dedups on `event_id` = the order id.
-
-Secrets (repo → Settings → Secrets and variables → Actions): `SHOPIFY_SHOP`, `SHOPIFY_CLIENT_ID`,
-`SHOPIFY_CLIENT_SECRET`, `META_PIXEL_ID`, `META_CAPI_TOKEN` (system-user token, never expires).
-Start marker `META_CAPI_START` is a plain env value in the workflow file.
-
-Verified: order #1068 (₹2,550, COD, 14 Oct) sent live → `{"events_received": 1}`, order tagged;
-first hosted run 38751243773 green. Manual run: Actions → *Meta CAPI purchase sync* → Run
-workflow (tick *dry run* to only list). Log lines land in the run summary.
-
-Local use (needs the same five values in `.env`):
-
-```bash
-python3 marketing/meta-capi/meta_capi_sync.py token                       # check both credentials
-python3 marketing/meta-capi/meta_capi_sync.py sync --dry-run --since 2026-10-10T00:00:00Z
-python3 marketing/meta-capi/meta_capi_sync.py send --order "#1068" --test-code TEST12345   # Test events only
-```
-
-The Shopify Flow route below is the alternative if the GitHub job is ever retired; do not run both.
+In October GoKwik's server event arrived without a value, and this job was built to send one; it
+ran from 15 to 24 Oct (last order tagged `meta-capi-sent`: #1079) and was then disabled. GoKwik's
+event has carried the order total since: Ads Manager showed purchase values on 6-24 Nov, when the
+browser Purchase was blocked and GoKwik's server event was the only one.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `flow-order-created-body.liquid` | Body for Flow's **Send HTTP request** action (paste whole file). |
-| `meta_capi_sync.py` | The hosted job (above): polls orders, builds the same payload in Python, posts, tags. |
-| `render_test.py` | Renders the Flow body locally against a GoKwik-shaped order, checks it; `--validate --test-code …` sends it to Meta as a **test event** (visible only under Events Manager → Test events, never counted). |
+| `meta_capi_sync.py` | The Purchase job (above): polls orders, weights the value, posts, tags. |
+| `test_capi_sync.py` | Rules check for it, no network. |
+| `meta_order_stages.py`, `test_order_stages.py` | The order-status events and their rules check. |
+| `flow-order-created-body.liquid` | Older alternative: body for a Flow **Send HTTP request** action that posts the Purchase to Meta directly. **Not weighted** and still on the old `shopify_IN_<product>_<variant>` ids, so do not use it as it is. |
+| `render_test.py` | Renders that Flow body locally against a GoKwik-shaped order; `--validate --test-code …` sends it to Meta as a **test event**. |
 
-## Alternative: Shopify Flow (not in use)
+## Alternative: Shopify Flow posting to Meta directly (not in use, not weighted)
+
+Kept for reference. It sends the full order total; the weighting lives only in `meta_capi_sync.py`.
 
 1. **Access token.** Meta Events Manager → the pixel (731517773390305) → Settings → Conversions API
    → *Generate access token*. Put it in `.env` as `META_CAPI_TOKEN` (for the local test) and in
@@ -187,9 +251,7 @@ The Shopify Flow route below is the alternative if the GitHub job is ever retire
 
 ## Notes
 
-- COD orders are sent at creation like any other; cancellations are not retracted (Meta has no
-  refund event for CAPI dedup at this level). Same behaviour as the OpenAI workflow.
-- Catalog ids use Shopify's Meta catalog form `shopify_IN_<product id>_<variant id>`; a line
-  whose product was deleted falls back to SKU or title.
-- `fbp` is only sent if an `_fbp` order attribute exists (the theme does not copy that cookie
-  yet; `assets/oaiq-events.js` is where the equivalent OpenAI refs are copied).
+- A cancellation after the Purchase was sent is not retracted (Meta has no refund event for CAPI
+  dedup at this level); `OrderCancelled` from the order-status job reports it.
+- `fbp` / `fbc` are only sent if the `_fbp` / `_fbc` order attributes exist (`assets/oaiq-events.js`
+  copies the cookies to the cart; 10 and 7 of the 12 orders placed 26 Nov-1 Dec had them).
