@@ -1,6 +1,8 @@
 <!doctype html>
   <html class="no-js" lang="{{ request.locale.iso_code }}">
     <head>
+<!-- Meta pixel guard: drops the Purchase that GoKwik's checkout script relays to the pixel, so Meta counts only the server Purchase with the weighted value (see snippets/meta-pixel-guard.liquid). Must stay above the Gokwik snippet. -->
+{% render 'meta-pixel-guard' %}
 <!-- Gokwik theme code start -->
 <link rel="dns-prefetch" href="https://pdp.gokwik.co/">
 <link rel="dns-prefetch" href="https://api.gokwik.co">
