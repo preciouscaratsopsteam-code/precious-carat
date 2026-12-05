@@ -171,6 +171,16 @@ def orders_that_are_never_sent():
     assert m.eligible(order(created=NOW - dt.timedelta(days=8)), NOW) == "older than 7 days"
 
 
+@check
+def a_new_order_waits_two_minutes():
+    assert m.eligible(order(created=NOW - dt.timedelta(seconds=60)), NOW) == "placed in the last 2 minutes"
+    assert m.eligible(order(created=NOW - dt.timedelta(seconds=121)), NOW) is None
+    # it stays in the search (no tag), so the next look sends it
+    code, searches, sent, tagged = run_sync([order(created=dt.datetime.now(UTC) - dt.timedelta(seconds=30))],
+                                            start=z(NOW - dt.timedelta(hours=5)), dry_run=False)
+    assert (code, sent, tagged) == (0, [], [])
+
+
 def run_sync(orders, start, **kw):
     """cmd_sync with the network replaced: returns (exit code, searches, events sent, orders tagged)."""
     searches, sent, tagged = [], [], []

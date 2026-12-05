@@ -5,7 +5,7 @@ Two jobs live in this folder:
 | Job | Events | State on 5 Dec 2026 |
 |---|---|---|
 | `meta_order_stages.py` | `OrderConfirmed`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `OrderRTO` | live, see [Order-status events](#order-status-events-26-nov-2026) |
-| `meta_capi_sync.py` | `Purchase` with a weighted value (cash on delivery at half its total) | **live since 5 Dec 2026, 09:42 UTC**, and the only Purchase Meta receives for GoKwik orders: GoKwik's own Purchase is switched off in its dashboard and the browser one is dropped by the pixel guard. See [Purchase with a weighted value](#purchase-with-a-weighted-value-3-dec-2026). |
+| `meta_capi_sync.py` | `Purchase` with a weighted value (cash on delivery at half its total) | **live since 5 Dec 2026, 09:42 UTC**, and the only Purchase Meta receives for GoKwik orders: GoKwik's own Purchase is switched off in its dashboard and the browser one is dropped by the pixel guard. Since 5 Dec it looks for new orders every 3 minutes, so a Purchase reaches Meta about 2 to 6 minutes after the order. See [Purchase with a weighted value](#purchase-with-a-weighted-value-3-dec-2026). |
 
 ## Order-status events (26 Nov 2026)
 
@@ -34,6 +34,8 @@ event reaches Meta up to a few hours after the status changed. Its `event_time` 
 moment of the change, and nothing is lost unless runs stop for more than 7 days. If events must
 arrive within minutes, the trigger has to move off GitHub's scheduler (for example a Cloudflare
 Worker cron that starts this workflow, or Shopify Flow); the script itself would not change.
+In the week to 5 Dec the schedule started this job 1 to 3 times a day, with gaps up to 16 hours.
+The Purchase job no longer waits for the schedule: see [How the job works](#how-the-job-works).
 
 **Payload** (same for all five): `event_id` = `<order id>_<stage>` (`…_confirmed`, `_shipped`,
 `_delivered`, `_cancelled`, `_rto`), `action_source` `website`, `event_source_url`
@@ -140,34 +142,68 @@ which neither of them uses, so Meta would count it next to them. Hence all three
 4. **Check**, 5 Dec: a dry run from the switch-on time found nothing to send, and a dry-run
    preview of the last 7 days read 7 orders (1 COD to send, 6 cancelled). Still to see on the
    first real order: one server Purchase in Meta and no browser Purchase.
+5. **Minutes instead of hours**, 5 Dec: the workflow was changed to look for new orders every
+   3 minutes around the clock ([How the job works](#how-the-job-works)), because the schedule
+   alone would have delivered a Purchase up to 16 hours late.
 
-**To switch it off again:** `gh workflow disable meta-capi.yml` (or delete the variable; a run then
-sends nothing), and tick Purchase again in GoKwik's Meta Ads integration. To change the start
-time, set the variable again; an order already tagged `meta-capi-sent` is never sent twice.
+**To switch it off again:** `gh workflow disable meta-capi.yml` (Actions → *Meta CAPI purchase
+sync* → ⋯ → Disable workflow). The run in progress sees it within 3 minutes and stops, and no new
+run starts. Then tick Purchase again in GoKwik's Meta Ads integration.
+
+**To switch it on again:** `gh workflow enable meta-capi.yml`, then start a run:
+`gh workflow run meta-capi.yml -f dry_run=false` (Actions → Run workflow, *dry run* unticked).
+Without that start the schedule begins one, hours later at worst.
+
+**To change the start time or the COD weight:** set the variable `META_CAPI_START` again, or edit
+`META_COD_VALUE_WEIGHT` in the workflow file. A run reads both when it starts, so the change
+applies from the next run, within the hour. An order already tagged `meta-capi-sent` is never
+sent twice.
 
 **Dry run:** Actions → *Meta CAPI purchase sync* → Run workflow with *dry run* counts what the
-next run would send, split by payment.
+next look would send, split by payment. It can run next to the real run.
 
 ## What changes in Meta's numbers
 
 - Purchase value and ROAS in Ads Manager drop, by design: on the orders of Oct-Dec 2026 the
   weighted total is 58% of the real one. Compare revenue in Shopify, not in Ads Manager.
-- An order cancelled before the job reaches it is never sent (GoKwik reported every order the
-  moment it was placed).
-- Events arrive late. GitHub starts this schedule 2 to 6 times a day, so a Purchase reaches Meta
-  hours after the order; its event time is still the order time. For minutes instead of hours,
-  let Shopify Flow start the workflow on "Order created" (Send HTTP request, `POST`
-  `https://api.github.com/repos/<owner>/<repo>/actions/workflows/meta-capi.yml/dispatches`, body
-  `{"ref":"main","inputs":{"dry_run":"false"}}`, a GitHub token with Actions write access as a Flow
-  secret). Not set up and not tested.
+- A Purchase reaches Meta about 2 to 6 minutes after the order (GoKwik reported it the moment it
+  was placed). Its event time is the order time. An order cancelled inside those minutes is
+  never sent.
+- If the chain of runs breaks (below), Purchases arrive hours late until the schedule restarts
+  it, as they did before 5 Dec. Nothing is lost unless no run happens for 7 days.
 
 ## How the job works
 
 `.github/workflows/meta-capi.yml` runs `meta_capi_sync.py sync --no-state` on a hosted runner. Each
-run: Admin API token via the preciouscarats app's client-credentials grant → orders placed after
+look: Admin API token via the preciouscarats app's client-credentials grant → orders placed after
 `META_CAPI_START` (and within Meta's 7-day limit) without the `meta-capi-sent` tag → for each
-GoKwik order that is not a test, not ₹0 and not cancelled: POST the Purchase to Meta → tag the
-order. The tag is the state, so runs are idempotent.
+GoKwik order that is not a test, not ₹0, not cancelled and at least 2 minutes old: POST the
+Purchase to Meta → tag the order. The tag is the state, so looks are idempotent.
+
+**Timing (5 Dec 2026).** Meta's guidance for Conversions API events is within 1 hour for sales
+and catalogue ads ([recommended and maximum delay times](https://www.facebook.com/business/help/801591810609156));
+after that, delivery optimisation gets worse. GitHub's schedule cannot keep that: it starts a
+`*/5` workflow in this repository 1 to 6 times a day. So the workflow keeps itself going:
+
+- A real run looks for new orders every 3 minutes (`POLL_SECONDS`) for 55 minutes (`RUN_MINUTES`),
+  then starts the next run and ends. There is always one run in progress in Actions; that is
+  normal. Its summary lists only the looks that sent something or went wrong.
+- An order waits until it is 2 minutes old (`SETTLE_SECONDS` in the script). This is a
+  precaution: whether GoKwik writes the payment attributes and tags when it creates the order or
+  just after has not been observed.
+- The schedule is the safety net. A scheduled run that finds an older run still going leaves
+  after a minute; if none is going (a run failed, was cancelled, or could not start its
+  successor), it becomes the new run. So does a run started by hand.
+- A run stops with a red mark, and starts no successor, after 5 looks in a row went wrong (for
+  example an expired token). GitHub sends its failure email only for a run that the schedule or
+  a person started, so the email can come hours after the first red run. After the fix, start a
+  run by hand.
+- This keeps one hosted runner busy around the clock, which is free for a public repository. It
+  is more than GitHub's scheduler would have used, so if GitHub ever limits it, the alternative
+  is to let Shopify Flow start the workflow on "Order created" (Send HTTP request, `POST`
+  `https://api.github.com/repos/<owner>/<repo>/actions/workflows/meta-capi.yml/dispatches`, body
+  `{"ref":"main","inputs":{"dry_run":"false","run_minutes":"1"}}`, a GitHub token with Actions
+  write access as a Flow secret) and remove the hand-over step. Not set up and not tested.
 
 - **Payment type** comes from GoKwik's `Payment_Method` order attribute (`Cash on Delivery`,
   `Partial COD`, `UPI`, `Cards`, `Snapmint`), which agreed with GoKwik's `COD` / `PPCOD-…` tags on

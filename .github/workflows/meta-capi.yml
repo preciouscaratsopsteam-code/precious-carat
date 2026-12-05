@@ -8,15 +8,27 @@
 # send nothing:
 #   gh variable set META_CAPI_START --body 2026-12-05T10:30:00Z     (the moment GoKwik's Purchase went off)
 #
-# The job polls the Admin API and tags each order it has sent (meta-capi-sent), so runs are
-# stateless and an order is never sent twice. This repository is public and so are these logs:
-# runs print totals only.
+# Timing. Meta asks for a Purchase within the hour, and GitHub starts a scheduled workflow in
+# this repository only a few times a day. So a run does not look once: it looks for new orders
+# every POLL_SECONDS for RUN_MINUTES and then starts the next run itself. The schedule only
+# restarts that chain when it has broken. One run at a time does the looking: a run that starts
+# while an older one is still going leaves at once.
+#
+# To switch off: disable this workflow. The run in progress sees it within POLL_SECONDS and stops.
+# To switch on again: enable it, then Run workflow with "dry run" unticked.
+# A run reads this file, the script and META_CAPI_START when it starts, so a change takes effect
+# with the next run (within RUN_MINUTES), or at once if the run in progress is cancelled and a new
+# one started by hand.
+#
+# The job tags each order it has sent (meta-capi-sent), so an order is never sent twice. This
+# repository is public and so are these logs: runs print totals only.
 name: Meta CAPI purchase sync
+run-name: ${{ inputs.dry_run && 'Meta CAPI purchase sync (dry run)' || 'Meta CAPI purchase sync' }}
 
 on:
   schedule:
-    # GitHub starts scheduled workflows when it has capacity: in this repository a 5-minute cron
-    # has meant 2 to 6 runs a day. The event time is the order time, whenever the run happens.
+    # Restarts the chain of runs if it has stopped. GitHub starts this when it has capacity: a
+    # few times a day here, whatever the cron says.
     - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
@@ -31,15 +43,22 @@ on:
       since:
         description: 'Dry run only: count orders placed after this time (ISO, e.g. 2026-12-01T00:00:00Z)'
         type: string
+      run_minutes:
+        description: 'Real run only: minutes this run keeps looking before it starts the next one (1-60)'
+        type: string
+        default: '55'
+      after_run:
+        description: 'Leave empty. Filled in by a run when it starts the next one.'
+        type: string
 
-concurrency:
-  group: meta-capi
-  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write      # list the runs of this workflow, read its state, start the next run
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 75
     env:
       SHOPIFY_SHOP: ${{ secrets.SHOPIFY_SHOP }}
       SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
@@ -50,22 +69,110 @@ jobs:
       META_CAPI_START: ${{ vars.META_CAPI_START }}
       # Share of a cash-on-delivery order's total that is sent as its value (prepaid: 1).
       META_COD_VALUE_WEIGHT: '0.5'
+      # A real run looks for new orders every POLL_SECONDS for RUN_MINUTES.
+      POLL_SECONDS: '180'
+      RUN_MINUTES: ${{ inputs.run_minutes || '55' }}
+      DRY_RUN: ${{ inputs.dry_run }}      # empty on the schedule, which is a real run
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
         with:
           sparse-checkout: marketing/meta-capi
-      - name: Send new GoKwik orders to Meta
+
+      - name: Leave if an older run is still looking
+        id: turn
+        if: env.DRY_RUN != 'true'
         shell: bash
         env:
-          DRY_RUN: ${{ inputs.dry_run }}
+          AFTER_RUN: ${{ inputs.after_run }}
+        run: |
+          # A run gives way to any older run of this workflow that has not finished, except the
+          # one that started it (after_run), which is on its last step. The oldest run never
+          # gives way, so one run is always left.
+          case "$AFTER_RUN" in ''|*[!0-9]*) AFTER_RUN=0 ;; esac
+          older_runs() {
+            # If GitHub does not answer, carry on: a second run only repeats work that the order
+            # tag and Meta's event id make harmless, and it gives way at its next start.
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/meta-capi.yml/runs?per_page=30" \
+              --jq "[.workflow_runs[] | select(.status != \"completed\" and .id < $GITHUB_RUN_ID and .id != $AFTER_RUN)] | length" \
+              || echo 0
+          }
+          n=$(older_runs)
+          if [ "$n" != "0" ]; then
+            sleep 45        # a dry run, or a run that is itself leaving, is gone by then
+            n=$(older_runs)
+          fi
+          if [ "$n" != "0" ]; then
+            echo "go=no" >> "$GITHUB_OUTPUT"
+            echo "An older run is already looking for new orders: nothing to do here." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Send new GoKwik orders to Meta
+        id: send
+        if: steps.turn.outputs.go != 'no'
+        shell: bash
+        env:
           VERBOSE: ${{ inputs.verbose }}
           SINCE: ${{ inputs.since }}
         run: |
-          set -o pipefail
           args=(--no-state)
+          if [ "$VERBOSE" = "true" ]; then args+=(--verbose); fi
+
           if [ "$DRY_RUN" = "true" ]; then
             args+=(--dry-run)
             if [ -n "$SINCE" ]; then args+=(--since "$SINCE"); fi
+            python3 marketing/meta-capi/meta_capi_sync.py sync "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
-          if [ "$VERBOSE" = "true" ]; then args+=(--verbose); fi
-          python3 marketing/meta-capi/meta_capi_sync.py sync "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          case "$RUN_MINUTES" in ''|*[!0-9]*) RUN_MINUTES=55 ;; esac
+          if [ "$RUN_MINUTES" -lt 1 ] || [ "$RUN_MINUTES" -gt 60 ]; then RUN_MINUTES=55; fi
+          stop=$((SECONDS + RUN_MINUTES * 60))
+          looks=0 sent=0 errors=0 in_a_row=0 handover=yes
+          while :; do
+            # The off switch: this workflow disabled in GitHub. An unreadable state is not "off".
+            state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/meta-capi.yml" --jq .state 2>/dev/null || echo unknown)
+            if [ "$state" != "active" ] && [ "$state" != "unknown" ]; then
+              echo "- This workflow has been switched off ($state): stopped looking." | tee -a "$GITHUB_STEP_SUMMARY"
+              handover=no
+              break
+            fi
+
+            looks=$((looks + 1))
+            if out=$(python3 marketing/meta-capi/meta_capi_sync.py sync "${args[@]}" 2>&1); then
+              in_a_row=0
+            else
+              in_a_row=$((in_a_row + 1)); errors=$((errors + 1))
+            fi
+            printf '%s\n' "$out"
+            n=$(sed -n 's/.*checked, sent \([0-9][0-9]*\),.*/\1/p' <<<"$out" | tail -n 1)
+            sent=$((sent + ${n:-0}))
+            # The summary lists only the looks that sent something or went wrong.
+            if [ "${n:-0}" != "0" ] || [ "$in_a_row" != "0" ]; then
+              { grep -E 'done:|FAILED|could not be tagged' <<<"$out" || echo "a look ended with an error: see the log"; } \
+                | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+            fi
+
+            if [ "$in_a_row" -ge 5 ]; then
+              echo "- Stopped: 5 looks in a row went wrong. No next run is started; the schedule starts one later." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            if [ "$SECONDS" -ge "$stop" ]; then break; fi
+            sleep "$POLL_SECONDS"
+          done
+          echo "- Looked $looks times in $((SECONDS / 60)) min: sent $sent, looks with an error $errors." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "handover=$handover" >> "$GITHUB_OUTPUT"
+
+      - name: Start the next run
+        if: steps.send.outputs.handover == 'yes'
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if gh workflow run meta-capi.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+                 -f dry_run=false -f after_run="$GITHUB_RUN_ID"; then
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "- The next run could not be started. The schedule will start one, possibly hours later. To start one now: Run workflow with dry run unticked." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1

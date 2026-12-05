@@ -12,9 +12,10 @@ Purchase (full value) has to be switched off and the browser one dropped
 
 The job polls the Admin API for new GoKwik orders, posts each one to Meta with value /
 currency / order id / catalogue line items / hashed identity / IP + user agent / fbp / fbc,
-then tags the order `meta-capi-sent`. On GitHub Actions (.github/workflows/meta-capi.yml,
-`sync --no-state`) nothing is sent until the variable META_CAPI_START holds the switch-on
-time. Standard library only.
+then tags the order `meta-capi-sent`. On GitHub Actions (.github/workflows/meta-capi.yml)
+a run repeats `sync --no-state` every few minutes, so a Purchase reaches Meta minutes after
+the order; nothing is sent until the variable META_CAPI_START holds the switch-on time.
+Standard library only.
 
   meta_capi_sync.py token                      check the Shopify + Meta credentials
   meta_capi_sync.py sync [--dry-run] [--verbose] [--since ISO] [--test-code TEST…]
@@ -48,6 +49,7 @@ GOKWIK_APP_ID = "430003159041"
 TAG = "meta-capi-sent"
 PARTNER = "preciouscarats-shopify-sync"
 MAX_AGE_DAYS = 7          # Meta rejects events older than 7 days
+SETTLE_SECONDS = 120      # a new order is left alone this long (see eligible)
 SITE_HOST = "www.preciouscarats.com"
 COD_VALUE_WEIGHT = 0.5    # share of a COD order's total sent as its value; META_COD_VALUE_WEIGHT overrides
 PAID_STATUSES = {"PAID", "PARTIALLY_PAID", "PARTIALLY_REFUNDED", "REFUNDED", "AUTHORIZED"}
@@ -281,6 +283,9 @@ def eligible(order, now):
     if float(order["totalPriceSet"]["shopMoney"]["amount"]) <= 0: return "zero total"
     if order.get("cancelledAt"): return "cancelled"
     if TAG in (order.get("tags") or []): return "already sent"
+    # A precaution, since the job now looks every few minutes: whether GoKwik writes the payment
+    # attributes and tags when it creates the order or just after has not been observed.
+    if now - created < dt.timedelta(seconds=SETTLE_SECONDS): return "placed in the last 2 minutes"
     if now - created > dt.timedelta(days=MAX_AGE_DAYS): return "older than 7 days"
     return None
 
