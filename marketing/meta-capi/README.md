@@ -2,10 +2,10 @@
 
 Two jobs live in this folder:
 
-| Job | Events | State on 3 Dec 2026 |
+| Job | Events | State on 5 Dec 2026 |
 |---|---|---|
 | `meta_order_stages.py` | `OrderConfirmed`, `OrderShipped`, `OrderDelivered`, `OrderCancelled`, `OrderRTO` | live, see [Order-status events](#order-status-events-26-nov-2026) |
-| `meta_capi_sync.py` | `Purchase` with a weighted value (cash on delivery at half its total) | built, **not switched on**: its workflow is disabled in GitHub and `META_CAPI_START` is not set. Until the switch-on, Meta's Purchase is GoKwik's server event (full value); the browser one has been dropped since 3 Dec. Steps: [Purchase with a weighted value](#purchase-with-a-weighted-value-3-dec-2026). |
+| `meta_capi_sync.py` | `Purchase` with a weighted value (cash on delivery at half its total) | **live since 5 Dec 2026, 09:42 UTC**, and the only Purchase Meta receives for GoKwik orders: GoKwik's own Purchase is switched off in its dashboard and the browser one is dropped by the pixel guard. See [Purchase with a weighted value](#purchase-with-a-weighted-value-3-dec-2026). |
 
 ## Order-status events (26 Nov 2026)
 
@@ -118,34 +118,35 @@ cancelled or came back.
 has that goal. An ad set that maximises the number of purchases ignores the value.
 
 **It has to be the only Purchase.** Meta merges two Purchases only when they share an event id.
-GoKwik's browser and server Purchase are merged today (Ads Manager showed one purchase per order,
-at the order total, on 27-29 Nov). The weighted event carries the Shopify order id, which neither
-of them uses, so Meta would count it next to them:
+GoKwik's browser and server Purchase were merged with each other (Ads Manager showed one purchase
+per order, at the order total, on 27-29 Nov). The weighted event carries the Shopify order id,
+which neither of them uses, so Meta would count it next to them. Hence all three had to change:
 
-| Sender on 3 Dec | Value | What has to happen |
+| Sender | Value | State |
 |---|---|---|
 | GoKwik's checkout script in the browser (`fbq` Purchase, id `Gokwik_…`), plus the server copy Meta makes of every browser event | full | dropped by `snippets/meta-pixel-guard.liquid` since 3 Dec 2026, 15:51 UTC |
-| GoKwik's server (KwikAds → Meta), one per order | full | GoKwik has to switch it off: the Purchase event only, `InitiateCheckout` and `AddPaymentInfo` stay. Not something this repository can do. |
-| `meta_capi_sync.py` (this job) | weighted | switched on with `META_CAPI_START` |
+| GoKwik's server (KwikAds → Meta), one per order | full | switched off by the store by 5 Dec 2026 in GoKwik's dashboard: Checkout settings → Integrations → Ads & Analytics → Meta Ads → "Select events to be tracked", Purchase unticked. Initiate Checkout and Add Payment Info stay ticked. |
+| `meta_capi_sync.py` (this job) | weighted | on since 5 Dec 2026, 09:42 UTC (`META_CAPI_START`) |
 
-## Switching it on
+## How it was switched on
 
-1. **Browser guard.** Done on 3 Dec 2026: `snippets/meta-pixel-guard.liquid` went live at 15:48 UTC
-   and its `{% render %}` line in `layout/theme.liquid` at 15:51 UTC, in two pushes because
-   Shopify's GitHub sync does not apply a push in one step. GoKwik's server Purchase keeps
-   arriving, which was also the state from 1 to 26 Nov.
-2. **GoKwik.** Ask GoKwik to stop sending the Purchase event to Meta for this store and note the
-   time it took effect.
-3. **This job.** `gh variable set META_CAPI_START --body <that time in UTC, e.g. 2026-12-05T10:30:00Z>`,
-   then `gh workflow enable meta-capi.yml`. Orders placed before that time are never sent, so
-   nothing is reported twice; orders placed after it go out with the next run. Until the variable
-   exists a run sends nothing ("not switched on").
-4. **Check.** Actions → *Meta CAPI purchase sync* → Run workflow with *dry run* counts what the
-   next run would send, split by payment. In Meta, server Purchases per day should equal the
-   orders the job sent, and browser Purchases should be zero.
+1. **Browser guard**, 3 Dec 2026: `snippets/meta-pixel-guard.liquid` went live at 15:48 UTC and its
+   `{% render %}` line in `layout/theme.liquid` at 15:51 UTC, in two pushes because Shopify's
+   GitHub sync does not apply a push in one step.
+2. **GoKwik**, by 5 Dec: Purchase unticked in GoKwik's Meta Ads integration (table above).
+3. **This job**, 5 Dec 09:43 UTC: `gh variable set META_CAPI_START --body 2026-12-05T09:42:00Z`, then
+   `gh workflow enable meta-capi.yml`. Orders placed before that time are never sent. No order
+   was placed between 1 Dec and the switch-on, so none was reported twice and none was missed.
+4. **Check**, 5 Dec: a dry run from the switch-on time found nothing to send, and a dry-run
+   preview of the last 7 days read 7 orders (1 COD to send, 6 cancelled). Still to see on the
+   first real order: one server Purchase in Meta and no browser Purchase.
 
-Do steps 2 and 3 together. Between them Meta receives no Purchase, but no order is lost: the job
-sends every order placed after the switch-on time, with the order's own time.
+**To switch it off again:** `gh workflow disable meta-capi.yml` (or delete the variable; a run then
+sends nothing), and tick Purchase again in GoKwik's Meta Ads integration. To change the start
+time, set the variable again; an order already tagged `meta-capi-sent` is never sent twice.
+
+**Dry run:** Actions → *Meta CAPI purchase sync* → Run workflow with *dry run* counts what the
+next run would send, split by payment.
 
 ## What changes in Meta's numbers
 
