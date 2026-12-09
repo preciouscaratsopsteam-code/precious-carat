@@ -1,103 +1,505 @@
 {%- comment -%}
-  About page body (/pages/about). Rendered by sections/main-about.liquid (page
+  About page (/pages/about). Rendered by sections/main-about.liquid (page
   template "about") and, as a fallback, by sections/main-page.liquid when the
   About page uses the default template with an empty body.
 
-  Company facts come from Theme settings → Business details. The trust
-  statements restate what the linked trust pages already say — keep them in
-  sync with those pages, and keep every benefit statement belief-framed.
+  A full-width editorial page: hero, the buyer's questions, what a listing
+  gives you, gemmology / astrology / jewellery, the film, where the knowledge
+  comes from, and the WhatsApp invitation. Every class starts with ab- and
+  every rule sits under .pc-about, so nothing here reaches another page.
+  Do not wrap the render in .page-width: the sections run edge to edge.
+
+  Optional parameter: video_url, a Vimeo or YouTube link for the film
+  (sections/main-about.liquid passes its "Film link" setting).
+  The WhatsApp number is Theme settings → Business details, else the site
+  default. The opening lines typed into WhatsApp are the quoted sentences in
+  the links of section 7.
+  The structured data at the bottom is the same as on the earlier text page;
+  company facts in it come from Theme settings → Business details.
 {%- endcomment -%}
-{%- assign ab_brand = settings.business_brand_name | default: shop.name -%}
-{%- assign ab_legal = settings.business_legal_name -%}
-{%- assign ab_email = settings.business_email | default: shop.email -%}
-{%- assign ab_phone = settings.business_phone -%}
 {%- assign ab_wa = settings.business_whatsapp | default: '919908190811' -%}
+{%- assign ab_wa_url = 'https://wa.me/' | append: ab_wa | append: '?text=' -%}
+{%- assign ab_video = video_url | default: 'https://vimeo.com/1212368648/3facd48c1b' -%}
 {%- assign ab_url = shop.url | append: page.url -%}
 {%- assign ab_title = page.title | default: 'About Precious Carats' -%}
 {%- assign ab_desc = 'Precious Carats is a Delhi gemstone house selling natural, certified gemstones for Vedic astrology, jewellery and collecting — every treatment disclosed, every certificate verifiable, honest photos, 10-day returns on loose gems.' -%}
 
-<article class="about-page">
-  <header class="about-page__head">
-    <p class="about-page__eyebrow">A Home for True Gems &amp; Honest Belief</p>
-    <h1 class="section-heading">{{ ab_title }}</h1>
-    <p class="about-page__lead">Astrology without mis-selling. Beauty without exaggeration.</p>
-  </header>
-
-  <section class="about-page__section" id="who">
-    <h2>Who is {{ ab_brand }}?</h2>
-    <p>{{ ab_brand }} is a gemstone house in Chandni Chowk, Delhi, that sells natural, certified gemstones online for Vedic astrology (Jyotish), jewellery and collecting.{% if ab_legal != blank %} The business is operated by {{ ab_legal }}.{% endif %} We are a small house: every gemstone is selected, photographed and shipped by hand, and every message is answered by a person.</p>
-    <p>Our position is simple. A gemstone should be sold on what it is — its identity, treatment, weight, origin and certificate — not on what it is promised to do. We explain the tradition behind each stone and leave the prescription to your astrologer.</p>
-  </section>
-
-  <section class="about-page__section" id="what">
-    <h2>What does {{ ab_brand }} sell?</h2>
-    <ul>
-      <li><a href="/collections/navratna">Navratna</a> — the nine planetary gemstones of Vedic astrology: Ruby, Pearl, Red Coral, Emerald, Yellow Sapphire, Blue Sapphire, Hessonite and Cat's Eye, with White Sapphire and Opal as the traditionally accepted substitutes for Diamond.</li>
-      <li><a href="/collections/upratnas">Upratnas</a> — the traditional substitute gems, for when the primary stone is out of reach.</li>
-      <li><a href="/collections/sacred-essentials">Sacred Essentials</a> — astrologically suitable natural gems under ₹50,000.</li>
-      <li><a href="/collections/sanctum">Sanctum</a> — collector-grade, exceptional stones.</li>
-      <li><a href="/collections/beyond-nine">Beyond Nine</a> — gems worn for beauty rather than astrology: Spinel, Padparadscha, Pink and Peach Sapphire, Colour-Change Sapphire.</li>
-      <li><a href="/collections/strand-edit">The Strand Edit</a> — gem strands for ritual, design and quiet luxury.</li>
-      <li><a href="/pages/customised-jewellery">Customised jewellery</a> — rings and pendants built around the gem you choose.</li>
-    </ul>
-  </section>
-
-  <section class="about-page__section" id="certification">
-    <h2>How does {{ ab_brand }} verify a gemstone?</h2>
-    <p>Every gemstone listed is supported by independent third-party certification or clear gemological disclosure. We work with recognised laboratories in India and abroad, including GRS, GIA, IGI, IIGJ, IGTL, ITLGR and GFCO. The certificate is shown on the product page, and where the laboratory offers it, a verification link lets you check the report on the lab's own website. Read more about <a href="/pages/verifiable-certificates">verifiable certificates</a> and <a href="/pages/certified-by-12-world-class-labs">the laboratories we work with</a>.</p>
-    <p>A certificate proves what a stone is. It never proves what it will do.</p>
-  </section>
-
-  <section class="about-page__section" id="treatment">
-    <h2>What does full treatment disclosure mean?</h2>
-    <p>Natural does not mean untreated. Heating, oiling, filling, diffusion and dyeing are common in the gemstone trade, and each changes a stone's value, durability and suitability. We state the treatment status of every gem on the certificate and on the listing, in plain words rather than phrases like “industry-accepted treatment”. Treated stones are offered for beauty and budget, never presented as untreated. Our full stance is on the <a href="/pages/transparent-operations">treatment disclosure</a> page.</p>
-  </section>
-
-  <section class="about-page__section" id="visuals">
-    <h2>Is the photo the stone you receive?</h2>
-    <p>Yes. Each gemstone is photographed and filmed individually, without beauty filters, colour enhancement or misleading edits. The stone on the product page is the stone matched to your order by SKU and certificate. See <a href="/pages/honest-unfiltered-visuals">honest, unfiltered visuals</a>.</p>
-  </section>
-
-  <section class="about-page__section" id="returns">
-    <h2>What if you change your mind?</h2>
-    <p>Loose gemstones can be returned within 10 days of delivery for a full refund, provided the stone is unworn and comes back with its certificate, packaging and tags intact. Customised and made-to-order jewellery is not returnable. Details are on the <a href="/pages/easy-returns-money-back">returns and money-back</a> page. Orders ship insured across India and <a href="/pages/worldwide-shipping">worldwide</a>.</p>
-  </section>
-
-  <section class="about-page__section" id="contact">
-    <h2>Where is {{ ab_brand }}, and how do you reach the team?</h2>
-    {%- if ab_legal != blank or settings.business_street != blank -%}
-      <address class="about-page__address">
-        {%- if ab_legal != blank -%}<strong>{{ ab_legal }}</strong><br>{%- endif -%}
-        {%- if settings.business_street != blank -%}{{ settings.business_street }}, {{ settings.business_locality }} {{ settings.business_postal_code }}{%- endif -%}
-      </address>
-    {%- endif -%}
-    <p>Visits are by appointment only. {% if ab_phone != blank %}WhatsApp <a href="https://wa.me/{{ ab_wa }}" target="_blank" rel="noopener">{{ ab_phone }}</a>{% endif %}{% if ab_email != blank %}{% if ab_phone != blank %} or email {% else %}Email {% endif %}<a href="mailto:{{ ab_email }}">{{ ab_email }}</a>{% endif %}, or use the <a href="/pages/contact-us">contact page</a>.</p>
-    {%- if settings.business_cin != blank or settings.business_gstin != blank -%}
-      <p class="about-page__legal">{% if settings.business_cin != blank %}CIN {{ settings.business_cin }}{% endif %}{% if settings.business_cin != blank and settings.business_gstin != blank %} · {% endif %}{% if settings.business_gstin != blank %}GSTIN {{ settings.business_gstin }}{% endif %}</p>
-    {%- endif -%}
-  </section>
-
-  <section class="about-page__section" id="never">
-    <h2>What {{ ab_brand }} will not do</h2>
-    <p>We do not guarantee astrological outcomes, hide treatments, retouch product photos, invent urgency or scarcity, pressure-sell, present a substitute stone as the classical Navratna gem, or attach the money-back promise to items that cannot be returned.</p>
-  </section>
-</article>
-
 <style>
-  .about-page__head { text-align: center; margin-bottom: var(--space-2xl); }
-  .about-page__eyebrow { font-family: var(--font-body); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--color-gold); margin: 0 0 8px; }
-  .about-page__lead { font-family: var(--font-heading); font-size: 20px; font-style: italic; color: #5a3d00; margin: var(--space-sm) 0 0; }
-  .about-page__section { font-family: var(--font-body); font-size: 15px; line-height: 1.8; color: #333; padding-top: var(--space-xl); margin-top: var(--space-xl); border-top: 1px solid #eee; }
-  .about-page__section:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
-  .about-page__section h2 { font-family: var(--font-heading); font-size: 26px; font-weight: 500; line-height: 1.25; color: var(--color-primary); margin: 0 0 var(--space-md); }
-  .about-page__section p { margin: 0 0 var(--space-md); }
-  .about-page__section ul { margin: 0 0 var(--space-md); padding-left: 1.25rem; list-style: disc; }
-  .about-page__section li { margin-bottom: 8px; }
-  .about-page__section a { color: var(--color-gold); text-decoration: underline; }
-  .about-page__address { font-style: normal; margin: 0 0 var(--space-md); }
-  .about-page__legal { font-size: 13px; color: var(--color-text-light); }
-  @media (max-width: 600px) { .about-page__section h2 { font-size: 22px; } }
+.pc-about{
+  --ab-ink:#231F20; --ab-ink-deep:#1a1613; --ab-brass:#B08D4F; --ab-brass-dk:#96733A; --ab-sand:#DCCFB4;
+  --ab-parch:#F6EFE4; --ab-ivory:#FDFBF7; --ab-stone:#4A443D; --ab-mute:#7A7268; --ab-line:#E6DDCF; --ab-wa:#25D366;
+  --ab-sec:clamp(72px,9vw,128px);   /* top and bottom padding of every section */
+  --ab-gap:clamp(40px,6vw,96px);    /* space between the two columns of a section */
+  font-family:var(--font-body);font-size:16px;line-height:1.6;color:var(--ab-ink);background:var(--ab-ivory)
+}
+.pc-about a,.pc-about a:hover{color:inherit}
+.pc-about a:focus-visible{outline:2px solid var(--ab-brass);outline-offset:3px}
+.pc-about [id]{scroll-margin-top:calc(var(--header-height,70px) + 26px)}
+.ab-wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+.pc-about h1,.pc-about h2,.pc-about h3{font-family:var(--font-heading);font-weight:500;line-height:1.05;letter-spacing:-.01em;color:inherit;text-wrap:balance}
+.pc-about h2{font-size:clamp(34px,4.6vw,60px)}
+.pc-about p{text-wrap:pretty}
+.ab-nb{display:inline-block}   /* keeps one sentence of a heading together */
+.ab-lede{font-size:17px;color:var(--ab-stone);max-width:34em;margin-top:18px}
+
+/* gem icons: the artwork sits small inside its canvas, so each one is cropped in to the gem */
+.ab-gem{display:block;overflow:hidden;flex:none}
+.ab-gem img{width:100%;height:100%;object-fit:contain;transform:scale(1.9)}
+
+/* numbered markers, shared by the listing pins and the list beside it */
+.ab-pin,.ab-keys li>span{flex:none;border-radius:50%;background:var(--ab-ink);color:#fff;font-family:var(--font-accent);font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center}
+.ab-pin{width:24px;height:24px;box-shadow:0 0 0 5px rgba(176,141,79,.24)}
+
+
+/* 1 hero: full-bleed photo, copy on the right */
+.ab-hero{position:relative;height:min(86vh,720px);min-height:540px;overflow:hidden;color:#fff;background:var(--ab-ink-deep)}
+.ab-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ab-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,rgba(20,16,12,.78) 0%,rgba(20,16,12,.45) 45%,rgba(20,16,12,0) 75%)}
+.ab-hero .ab-wrap{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-end}
+.ab-hero .ab-copy{max-width:640px}
+.ab-hero .ab-over{font-family:var(--font-accent);font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--ab-sand);margin-bottom:18px}
+.ab-hero h1{font-weight:600;font-size:clamp(40px,5.4vw,66px);line-height:1.04;text-wrap:wrap}
+.ab-hero h1 em{display:block;font-style:italic;font-weight:500;color:#E8D3A4}
+.ab-hero p{margin-top:22px;max-width:30em;font-size:16px;line-height:1.65;color:rgba(255,255,255,.9)}
+
+/* 2 questions */
+.ab-qs{padding:var(--ab-sec) 0}
+.ab-qs-head{margin-bottom:clamp(40px,5vw,72px)}
+.ab-qlist{display:grid;grid-template-columns:repeat(3,1fr);gap:56px}
+.ab-q{display:grid;grid-template-columns:56px 1fr;gap:20px;align-items:start}
+.ab-q .ab-gem{width:56px;height:56px}
+.ab-q h3{font-size:30px}
+.ab-q p{margin-top:8px;font-size:15px;color:var(--ab-mute)}
+.ab-q p strong{color:var(--ab-ink);font-weight:600}
+.ab-q p a{display:inline-block;padding:10px 0;margin:-10px 0;text-decoration:underline;text-decoration-color:var(--ab-brass);text-underline-offset:4px}
+.ab-q p a:after{content:"\2193";display:inline-block;margin-left:6px;color:var(--ab-brass-dk)}
+
+/* price question, given the full width */
+.ab-price{margin-top:clamp(56px,7vw,96px);background:#fff;border:1px solid var(--ab-line);display:grid;grid-template-columns:auto 1fr;align-items:stretch}
+.ab-pair{display:grid;grid-template-columns:1fr 1fr;border-right:1px solid var(--ab-line)}
+.ab-pair figure{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px clamp(28px,4vw,60px) 36px}
+.ab-pair figure+figure{border-left:1px solid var(--ab-line)}
+.ab-pair .ab-gem{width:108px;height:108px}
+.ab-pair figcaption{font-family:var(--font-heading);font-size:34px;line-height:1;margin-top:16px}
+.ab-price-txt{align-self:center;padding:clamp(32px,4.5vw,56px) clamp(24px,5vw,72px)}
+.ab-price-txt h3{font-size:clamp(32px,3.4vw,46px)}
+.ab-price-txt p{margin-top:16px;color:var(--ab-stone);max-width:30em}
+.ab-factors{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;list-style:none}
+.ab-factors li{background:var(--ab-parch);padding:7px 16px;font-size:14px;border-radius:40px}
+
+/* 3 listing anatomy: the centrepiece */
+.ab-anatomy{padding:var(--ab-sec) 0;background:var(--ab-parch)}
+.ab-anatomy-head{max-width:640px;margin-bottom:clamp(40px,5vw,64px)}
+.ab-board{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(40px,5vw,64px);align-items:center}
+.ab-listing{background:#fff;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);box-shadow:0 30px 60px -30px rgba(35,31,32,.25)}
+.ab-listing .ab-ph{position:relative;padding:28px}
+.ab-listing .ab-ph img{width:100%;aspect-ratio:1;object-fit:contain}
+.ab-listing .ab-ph .ab-pin{position:absolute;left:22px;top:22px}
+.ab-listing .ab-meta{padding:32px 28px;border-left:1px solid var(--ab-line);font-size:14px}
+.ab-listing-title{font-family:var(--font-heading);font-weight:500;font-size:26px;line-height:1.15;letter-spacing:-.01em}
+.ab-listing dl{margin-top:20px;display:grid;grid-template-columns:auto 1fr;gap:12px 14px}
+.ab-listing dt{color:var(--ab-mute);padding-top:1px}
+.ab-listing dd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-top:1px}
+.ab-listing dd .ab-pin{margin-top:-1px}
+.ab-verify-row{display:flex;align-items:center;gap:12px;margin-top:14px}
+.ab-listing .ab-verify{display:inline-block;padding:10px 0;font-size:14px;text-decoration:underline;text-decoration-color:var(--ab-brass);text-underline-offset:4px}
+.ab-listing .ab-verify:hover{color:var(--ab-brass-dk)}
+.ab-keys{list-style:none;display:grid;gap:26px}
+.ab-keys li{display:grid;grid-template-columns:40px 1fr;align-items:start}
+.ab-keys li>span{width:26px;height:26px;margin-top:1px}
+.ab-keys b{display:block;font-family:var(--font-heading);font-weight:500;font-size:26px;line-height:1.1}
+.ab-keys small{display:block;font-size:15px;color:var(--ab-stone);margin-top:4px}
+.ab-small-print{display:grid;grid-template-columns:repeat(4,1fr);gap:40px;margin-top:clamp(56px,7vw,88px);padding-top:clamp(32px,4vw,48px);border-top:1px solid var(--ab-sand)}
+.ab-small-print h3{font-size:24px}
+.ab-small-print p{font-size:15px;color:var(--ab-stone);margin-top:6px}
+.ab-labs{display:flex;align-items:center;gap:14px 26px;flex-wrap:wrap;margin-top:clamp(40px,5vw,64px)}
+.ab-labs p{font-size:15px;color:var(--ab-stone)}
+.ab-labs ul{list-style:none;display:flex;flex-wrap:wrap;gap:12px}
+.ab-labs li{background:#fff;width:148px;height:62px;padding:9px 16px;display:flex;align-items:center;justify-content:center}
+.ab-labs img{width:auto;max-height:100%;object-fit:contain}
+
+/* 4 crafts, alternating editorial rows */
+.ab-craft{padding:var(--ab-sec) 0}
+.ab-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--ab-gap);align-items:center}
+.ab-row+.ab-row{margin-top:var(--ab-sec)}
+.ab-row.ab-flip .ab-row-img{order:2}
+.ab-row-img img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 30%}
+.ab-row-img.ab-sq img{aspect-ratio:1/1;object-position:center}
+.ab-kicker{font-family:var(--font-heading);font-style:italic;font-size:24px;color:var(--ab-brass-dk);margin-bottom:10px}
+
+/* treatment label, styled like a gem parcel label */
+.ab-label{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;max-width:520px}
+.ab-tag{background:#fff;border:1px solid var(--ab-line);padding:18px 20px;position:relative;display:flex;flex-direction:column}
+.ab-tag:before{content:"";position:absolute;left:50%;top:-7px;width:12px;height:12px;border-radius:50%;background:var(--ab-ivory);border:1px solid var(--ab-line);transform:translateX(-50%)}
+.ab-tag small{display:block;font-size:13px;line-height:1.45;color:var(--ab-mute)}
+.ab-tag b{display:block;font-family:var(--font-heading);font-weight:500;font-size:24px;line-height:1.15;margin-top:auto;padding-top:8px}
+.ab-tag.ab-no b{text-decoration:line-through;text-decoration-color:#A9473A;color:var(--ab-mute)}
+.ab-tag.ab-yes{border-color:var(--ab-brass)}
+.ab-origins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:40px;max-width:520px}
+.ab-origins figure{text-align:center}
+.ab-origins .ab-gem{width:44px;height:44px;margin:0 auto}
+.ab-origins figcaption{font-size:13px;line-height:1.35;margin-top:8px;color:var(--ab-stone)}
+.ab-origins figcaption b{display:block;font-weight:600;color:var(--ab-ink)}
+
+.ab-who{display:flex;align-items:center;gap:10px 14px;margin-top:30px;flex-wrap:wrap;font-family:var(--font-heading);font-size:24px;line-height:1.2}
+.ab-who .ab-plus{display:flex;align-items:center;gap:14px}
+.ab-who i{font-style:normal;color:var(--ab-brass-dk);font-size:22px}
+.ab-who .ab-us{background:var(--ab-ink);color:#fff;padding:8px 16px}
+
+.ab-trio{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;gap:12px;aspect-ratio:1/1}
+.ab-trio img{width:100%;height:100%;object-fit:cover;min-height:0}
+.ab-trio img:first-child{grid-row:span 2}
+.ab-count{display:flex;align-items:center;gap:18px;margin-top:32px}
+.ab-count b{font-family:var(--font-heading);font-weight:500;font-size:clamp(72px,8vw,96px);line-height:1;color:var(--ab-brass-dk)}
+.ab-count span{color:var(--ab-stone);max-width:14em;line-height:1.4}
+
+/* 5 journey: the film and the ordered steps */
+.ab-journey{background:var(--ab-ink);color:#fff;padding:var(--ab-sec) 0}
+.ab-journey .ab-wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"video head" "video steps";column-gap:clamp(40px,5vw,72px);align-content:center}
+.ab-journey h2{grid-area:head;align-self:end;color:#fff}
+.ab-video{grid-area:video;align-self:center;position:relative;aspect-ratio:16/9;overflow:hidden;background:#000}
+.ab-video a{display:block;height:100%}
+.ab-video img{width:100%;height:100%;object-fit:cover}
+.ab-video .ab-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;background:rgba(253,251,247,.95);display:flex;align-items:center;justify-content:center;transition:transform .2s}
+.ab-video a:hover .ab-play{transform:translate(-50%,-50%) scale(1.06)}
+.ab-video .ab-play svg{width:26px;height:26px;fill:var(--ab-ink);margin-left:4px}
+.ab-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ab-steps{grid-area:steps;list-style:none;margin-top:32px;counter-reset:s}
+.ab-steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;padding:13px 0;border-top:1px solid rgba(220,207,180,.18);font-size:16px;color:rgba(255,255,255,.9)}
+.ab-steps li:before{content:counter(s);font-family:var(--font-heading);font-size:24px;color:var(--ab-brass);line-height:1}
+
+/* 6 knowledge: the conversation circle */
+.ab-know{background:var(--ab-parch);padding:var(--ab-sec) 0}
+.ab-know .ab-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:60px;align-items:center}
+.ab-know p{margin-top:20px;color:var(--ab-stone);max-width:24em;font-size:17px}
+.ab-orbit{position:relative;width:100%;max-width:520px;aspect-ratio:1;margin:0 auto}
+.ab-orbit svg.ab-rings{position:absolute;inset:0;width:100%;height:100%}
+.ab-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34%;aspect-ratio:1;border-radius:50%;background:var(--ab-ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 0 0 10px rgba(176,141,79,.15)}
+.ab-core img{width:52%;filter:brightness(0) invert(1)}
+.ab-core span{font-size:12px;color:var(--ab-sand);margin-top:8px}
+.ab-node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:100px;text-align:center}
+.ab-node i{width:58px;height:58px;border-radius:50%;background:#fff;border:1px solid var(--ab-sand);display:flex;align-items:center;justify-content:center}
+.ab-node svg{width:26px;height:26px;stroke:var(--ab-brass-dk);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.ab-node b{font-size:14px;font-weight:500}
+
+/* 7 conversation */
+.ab-talk{padding:var(--ab-sec) 0}
+.ab-talk .ab-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(48px,6vw,80px)}
+.ab-bring{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;list-style:none}
+.ab-bring a{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--ab-sand);padding:10px 18px;border-radius:40px;font-size:15px;text-decoration:none;transition:background .2s,border-color .2s}
+.ab-bring a:after{content:"\2192";color:var(--ab-brass-dk);transition:transform .2s}
+.ab-bring a:hover{background:#fff;border-color:var(--ab-brass)}
+.ab-bring a:hover:after{transform:translateX(3px)}
+.ab-talk ol{list-style:none;counter-reset:t}
+.ab-talk ol li{counter-increment:t;display:grid;grid-template-columns:72px 1fr;align-items:baseline;padding:26px 0;border-bottom:1px solid var(--ab-line);font-family:var(--font-heading);font-size:30px;line-height:1.15}
+.ab-talk ol li:first-child{padding-top:0}
+.ab-talk ol li:before{content:counter(t);color:var(--ab-brass-dk);font-size:44px;line-height:.9}
+.ab-talk .ab-actions{margin-top:40px}
+.ab-wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:14px;padding:26px 52px;background:var(--ab-wa);color:var(--ab-ink);font-family:var(--font-accent);font-weight:500;font-size:22px;letter-spacing:.01em;text-decoration:none;transition:background .2s}
+.ab-wa-btn:hover{background:#1fc45c}
+.ab-wa-btn svg{width:32px;height:32px;fill:currentColor;flex:none}
+
+
+@media (prefers-reduced-motion:reduce){.pc-about *{transition:none!important}}
+
+@media (max-width:1024px){
+  .ab-board,.ab-know .ab-wrap,.ab-talk .ab-wrap{grid-template-columns:minmax(0,1fr)}
+  .ab-know .ab-wrap{gap:40px}
+  .ab-journey .ab-wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "video" "steps"}
+  .ab-journey h2{margin-bottom:28px}
+  .ab-qlist{grid-template-columns:1fr 1fr;gap:44px 40px}
+  .ab-small-print{grid-template-columns:1fr 1fr}
+}
+@media (max-width:720px){
+  .ab-row{grid-template-columns:minmax(0,1fr);gap:32px}
+  .ab-row.ab-flip .ab-row-img{order:0}
+  .ab-row-img img,.ab-trio{max-height:520px}
+  .ab-price{grid-template-columns:minmax(0,1fr)}
+  .ab-pair{border-right:0;border-bottom:1px solid var(--ab-line)}
+}
+@media (max-width:640px){
+  .ab-wrap{padding:0 20px}
+  /* hero: photo on top with the gem in view, copy below it on the dark ground */
+  .ab-hero{height:auto;min-height:0;--ab-photo:min(84vw,440px)}
+  .ab-hero>img{inset:0 0 auto 0;height:var(--ab-photo);object-position:10% center}
+  .ab-hero:after{inset:0 0 auto 0;height:var(--ab-photo);background:linear-gradient(180deg,rgba(26,22,19,0) 58%,var(--ab-ink-deep) 100%)}
+  .ab-hero .ab-wrap{display:block;height:auto;padding-top:calc(var(--ab-photo) - 8px);padding-bottom:48px}
+  .ab-hero h1 em{display:inline}
+  .ab-qlist{grid-template-columns:1fr;gap:32px}
+  .ab-q{grid-template-columns:48px 1fr;gap:16px}.ab-q .ab-gem{width:48px;height:48px}.ab-q h3{font-size:26px}
+  .ab-pair figure{padding:32px 16px 28px}
+  .ab-pair .ab-gem{width:92px;height:92px}
+  .ab-pair figcaption{font-size:28px}
+  .ab-listing{grid-template-columns:minmax(0,1fr)}
+  .ab-listing .ab-ph{padding:20px 20px 12px}
+  .ab-listing .ab-ph img{aspect-ratio:4/3}
+  .ab-listing .ab-ph .ab-pin{left:18px;top:18px}
+  .ab-listing .ab-meta{padding:26px 22px;border-left:0;border-top:1px solid var(--ab-line)}
+  .ab-small-print{grid-template-columns:1fr;gap:24px}
+  .ab-labs{display:block}
+  .ab-labs ul{display:grid;grid-template-columns:1fr 1fr;margin-top:14px}
+  .ab-labs li{width:auto}
+  .ab-video .ab-play{width:68px;height:68px}
+  .ab-node{width:76px}.ab-node i{width:44px;height:44px}.ab-node svg{width:20px;height:20px}.ab-node b{font-size:12px}
+  .ab-talk ol li{font-size:25px;grid-template-columns:52px 1fr;padding:22px 0}
+  .ab-wa-btn{width:100%;font-size:19px;padding:22px 20px}
+}
+@media (max-width:380px){
+  .ab-origins figcaption{font-size:12px}
+}
 </style>
+
+<div class="pc-about">
+
+{%- comment -%} 1 HERO {%- endcomment -%}
+<section class="ab-hero">
+  <img src="{{ 'home_3.jpg' | asset_url }}"
+       srcset="{{ 'home_3.jpg' | asset_img_url: '800x' }} 800w, {{ 'home_3.jpg' | asset_img_url: '1200x' }} 1200w, {{ 'home_3.jpg' | asset_url }} 1600w"
+       sizes="100vw" width="1600" height="899" fetchpriority="high" alt="A natural ruby held between two fingers">
+  <div class="ab-wrap">
+    <div class="ab-copy">
+      <div class="ab-over">About Precious Carats</div>
+      <h1>Gem traders since 1987. <em>Now at your fingertips.</em></h1>
+      <p>We are a family of gem traders working out of Kucha Mahajani, one of India's largest bullion and jewellery markets, in Chandni Chowk, Delhi, and we have been in this trade since 1987. Precious Carats is our online venture, making it easy to buy a gemstone from anywhere.</p>
+    </div>
+  </div>
+</section>
+
+{%- comment -%} 2 THE QUESTIONS {%- endcomment -%}
+<section class="ab-qs">
+  <div class="ab-wrap">
+    <div class="ab-qs-head">
+      <h2>Choosing a gem can feel daunting.</h2>
+      <p class="ab-lede">We've heard these questions for almost 40 years. Every listing on our site answers them.</p>
+    </div>
+    <div class="ab-qlist">
+      <div class="ab-q"><span class="ab-gem"><img src="{{ 'nav-emerald.png' | asset_url }}" alt="" width="172" height="172" loading="lazy" decoding="async"></span><div><h3>Is it natural?</h3><p><strong>The lab confirms</strong> the gem type.</p></div></div>
+      <div class="ab-q"><span class="ab-gem"><img src="{{ 'nav-blue-sapphire.png' | asset_url }}" alt="" width="172" height="172" loading="lazy" decoding="async"></span><div><h3>Has it been treated?</h3><p><strong>We say so</strong>, in plain words.</p></div></div>
+      <div class="ab-q"><span class="ab-gem"><img src="{{ 'nav-ruby.png' | asset_url }}" alt="" width="172" height="172" loading="lazy" decoding="async"></span><div><h3>Where is it from?</h3><p><strong>Origin is on the report</strong>, where applicable.</p></div></div>
+      <div class="ab-q"><span class="ab-gem"><img src="{{ 'nav-hessonite.png' | asset_url }}" alt="" width="172" height="172" loading="lazy" decoding="async"></span><div><h3>What does the certificate prove?</h3><p><strong>Check it yourself</strong> on the lab's own site.</p></div></div>
+      <div class="ab-q"><span class="ab-gem"><img src="{{ 'nav-yellow-sapphire.png' | asset_url }}" alt="" width="172" height="172" loading="lazy" decoding="async"></span><div><h3>Is that its real colour?</h3><p><strong>Unfiltered</strong> photos and video.</p></div></div>
+      <div class="ab-q"><span class="ab-gem"><img src="{{ 'nav-pearl.png' | asset_url }}" alt="" width="400" height="400" loading="lazy" decoding="async"></span><div><h3>Why does one cost more?</h3><p><a href="#ab-price"><strong>See below.</strong></a></p></div></div>
+    </div>
+
+    <div class="ab-price" id="ab-price">
+      <div class="ab-pair">
+        <figure><span class="ab-gem"><img src="{{ 'nav-blue-sapphire.png' | asset_url }}" alt="Blue sapphire" width="172" height="172" loading="lazy" decoding="async"></span><figcaption>₹20,000</figcaption></figure>
+        <figure><span class="ab-gem"><img src="{{ 'nav-blue-sapphire.png' | asset_url }}" alt="A similar-looking blue sapphire" width="172" height="172" loading="lazy" decoding="async"></span><figcaption>₹60,000</figcaption></figure>
+      </div>
+      <div class="ab-price-txt">
+        <h3><span class="ab-nb">Same look in a photo.</span> <span class="ab-nb">Very different gems.</span></h3>
+        <p>Colour is only one part of a gem's value. We show you what each gem is, so you can decide if it is worth the price.</p>
+        <ul class="ab-factors"><li>Treatment</li><li>Origin</li><li>Clarity</li><li>Cut</li><li>Size</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+{%- comment -%} 3 WHAT YOU CAN EXPECT: A LISTING, EXPLAINED {%- endcomment -%}
+<section class="ab-anatomy">
+  <div class="ab-wrap">
+    <div class="ab-anatomy-head">
+      <h2>What you see is what ships.</h2>
+      <p class="ab-lede">Here is what every gem listing on our site gives you, whether the gem costs a few hundred rupees or over ₹10 lakh.</p>
+    </div>
+
+    <div class="ab-board">
+      <div class="ab-listing">
+        <div class="ab-ph">
+          <img src="{{ 'about-listing-amethyst.webp' | asset_url }}" alt="Brazilian amethyst, 4.82 carat" width="800" height="800" loading="lazy" decoding="async">
+          <span class="ab-pin" aria-hidden="true">1</span>
+        </div>
+        <div class="ab-meta">
+          <p class="ab-listing-title">Brazilian Amethyst (Jamunia), 4.82 carat</p>
+          <dl>
+            <dt>Weight</dt><dd><span>4.82 ct</span><span class="ab-pin" aria-hidden="true">2</span></dd>
+            <dt>Treatment</dt><dd><span>Stated as on report</span><span class="ab-pin" aria-hidden="true">3</span></dd>
+            <dt>Report no.</dt><dd><span>Same as on the gem</span><span class="ab-pin" aria-hidden="true">4</span></dd>
+          </dl>
+          <div class="ab-verify-row"><a class="ab-verify" href="/pages/verifiable-certificates">Verify on the lab's website</a><span class="ab-pin" aria-hidden="true">5</span></div>
+        </div>
+      </div>
+
+      <ol class="ab-keys">
+        <li><span>1</span><div><b>Unfiltered photos and video</b><small>Neutral light. No colour correction, retouching or filters.</small></div></li>
+        <li><span>2</span><div><b>Weight to the cent</b><small>The gem matches the listing to 0.01 ct.</small></div></li>
+        <li><span>3</span><div><b>Treatment, always</b><small>Filter any collection by treatment. Over 95% of our gems are unheated and untreated, except emeralds, which are almost always oiled.</small></div></li>
+        <li><span>4</span><div><b>Same gem, same certificate</b><small>No stand-ins or lookalikes.</small></div></li>
+        <li><span>5</span><div><b>Check before you buy</b><small>Every gem links to its lab's own verification page.</small></div></li>
+      </ol>
+    </div>
+
+    <div class="ab-small-print">
+      <div><h3>Free, insured shipping</h3><p>Across India. We ship worldwide too.</p></div>
+      <div><h3>10-day returns</h3><p>On eligible loose gems.</p></div>
+      <div><h3>Pay how you like</h3><p>UPI, card, EMI or cash on delivery.</p></div>
+      <div><h3>Honest advice</h3><p>Which gem has the better colour, and which leans to a secondary shade.</p></div>
+    </div>
+
+    <div class="ab-labs">
+      <p>Certified by labs including</p>
+      <ul>
+        <li><img src="{{ 'igi.png' | asset_img_url: 'x112' }}" alt="IGI" loading="lazy" decoding="async"></li>
+        <li><img src="{{ 'iigj.png' | asset_img_url: 'x112' }}" alt="IIGJ" loading="lazy" decoding="async"></li>
+        <li><img src="{{ 'grs.png' | asset_img_url: 'x112' }}" alt="GRS" loading="lazy" decoding="async"></li>
+        <li><img src="{{ 'gublin.png' | asset_img_url: 'x112' }}" alt="Gübelin" loading="lazy" decoding="async"></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{%- comment -%} 4 GEMMOLOGY, ASTROLOGY, JEWELLERY {%- endcomment -%}
+<section class="ab-craft">
+  <div class="ab-wrap">
+
+    <div class="ab-row">
+      <div class="ab-row-img ab-sq"><img src="{{ 'sanctum.png' | asset_url }}" alt="A woman wearing a gemstone ring" width="620" height="600" loading="lazy" decoding="async"></div>
+      <div>
+        <p class="ab-kicker">Gemmology, what we sell</p>
+        <h2>A natural gem can still be treated.</h2>
+        <p class="ab-lede">So we name every treatment. We don't sell glass-filled gems.</p>
+        <div class="ab-label">
+          <div class="ab-tag ab-no"><small>What you'll often read</small><b>Industry-accepted treatment</b></div>
+          <div class="ab-tag ab-yes"><small>What we write, and the certificate too</small><b>Heated</b></div>
+        </div>
+        <div class="ab-origins">
+          <figure><span class="ab-gem"><img src="{{ 'nav-ruby.png' | asset_url }}" alt="" width="172" height="172" loading="lazy" decoding="async"></span><figcaption><b>Ruby</b>Burma</figcaption></figure>
+          <figure><span class="ab-gem"><img src="{{ 'nav-blue-sapphire.png' | asset_url }}" alt="" width="172" height="172" loading="lazy" decoding="async"></span><figcaption><b>Sapphire</b>Sri Lanka</figcaption></figure>
+          <figure><span class="ab-gem"><img src="{{ 'nav-emerald.png' | asset_url }}" alt="" width="172" height="172" loading="lazy" decoding="async"></span><figcaption><b>Emerald</b>Colombia</figcaption></figure>
+          <figure><span class="ab-gem"><img src="{{ 'nav-red-coral.png' | asset_url }}" alt="" width="172" height="172" loading="lazy" decoding="async"></span><figcaption><b>Coral</b>Japan</figcaption></figure>
+          <figure><span class="ab-gem"><img src="{{ 'nav-pearl.png' | asset_url }}" alt="" width="400" height="400" loading="lazy" decoding="async"></span><figcaption><b>Pearl</b>Tahiti, Venezuela</figcaption></figure>
+        </div>
+      </div>
+    </div>
+
+    <div class="ab-row ab-flip">
+      <div class="ab-row-img"><img src="{{ 'sacred-ess-ruby.jpg' | asset_img_url: '1100x' }}" alt="A man wearing a ruby ring" width="1168" height="1600" loading="lazy" decoding="async"></div>
+      <div>
+        <p class="ab-kicker">Astrology, why most people buy</p>
+        <h2>We are not astrologers.</h2>
+        <div class="ab-who"><span>Your astrologer prescribes</span><span class="ab-plus"><i>+</i><span class="ab-us">We help you choose</span></span></div>
+        <p class="ab-lede">We don't prescribe, so we have no gem to push.</p>
+      </div>
+    </div>
+
+    <div class="ab-row">
+      <div class="ab-trio">
+        <img src="{{ 'beyond_nine.png' | asset_url }}" alt="Gemstone rings worn on the hand" width="620" height="600" loading="lazy" decoding="async">
+        <img src="{{ 'elegance.jpeg' | asset_url }}" alt="Loose gemstones" width="501" height="709" loading="lazy" decoding="async">
+        <img src="{{ 'strand_edit.png' | asset_img_url: '600x' }}" alt="Gemstone jewellery" width="1100" height="1064" loading="lazy" decoding="async">
+      </div>
+      <div>
+        <p class="ab-kicker">Jewellery, how it's worn</p>
+        <h2><span class="ab-nb">The gem comes first.</span> <span class="ab-nb">Then the ring.</span></h2>
+        <p class="ab-lede">Our artisans, CAD designers and goldsmiths design rings, pendants and bracelets around your gem, to the weight you want.</p>
+        <div class="ab-count"><b>100+</b><span>designs to choose from, or send us your own reference</span></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+{%- comment -%} 5 ROUGH TO RING {%- endcomment -%}
+<section class="ab-journey">
+  <div class="ab-wrap">
+    <h2>From rough to ring.</h2>
+        <div class="ab-video">
+      <a href="{{ ab_video | escape }}" data-video-url="{{ ab_video | escape }}" target="_blank" rel="noopener" aria-label="Play the Journey of a Gem video">
+        <img src="{{ 'brand-story-poster.jpg' | asset_url }}" alt="" width="1280" height="721" loading="lazy" decoding="async">
+        <span class="ab-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg></span>
+      </a>
+    </div>
+    <ol class="ab-steps">
+      <li>Sourced from miners and traders across the gem centres</li>
+      <li>Tested by an independent lab for type, treatment and origin</li>
+      <li>Cut and polished by our lapidary artists</li>
+      <li>Photographed and filmed in neutral light, with no retouching</li>
+      <li>Set in gold, silver, copper, panchdhatu or platinum, if you want jewellery</li>
+      <li>Shipped free and insured across India</li>
+    </ol>
+  </div>
+</section>
+
+{%- comment -%} 6 WHERE THE KNOWLEDGE COMES FROM {%- endcomment -%}
+<section class="ab-know">
+  <div class="ab-wrap">
+    <div>
+      <h2>Built on conversations, not catalogues.</h2>
+      <p>Professional gemmology training, and decades of talking to everyone a gem passes through.</p>
+    </div>
+    <div class="ab-orbit">
+      <svg class="ab-rings" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="none" stroke="#DCCFB4" stroke-width=".3" stroke-dasharray="1 1.2"/><circle cx="50" cy="50" r="27" fill="none" stroke="#DCCFB4" stroke-width=".25"/></svg>
+      <div class="ab-core"><img src="{{ 'logo.png' | asset_img_url: 'x120' }}" alt="Precious Carats" width="296" height="120" loading="lazy" decoding="async"><span>Since 1987</span></div>
+      <div class="ab-node" style="left:50%;top:12%"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 9c7-5 15-5 22 0M16 6v21"/><path d="M13 27h6"/></svg></i><b>Miners</b></div>
+      <div class="ab-node" style="left:79.7%;top:26.3%"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5v22M9 27h14M6 9h20"/><path d="M6 9 3 17h6zM26 9l-3 8h6z"/></svg></i><b>Traders</b></div>
+      <div class="ab-node" style="left:87%;top:58.5%"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 12 16 4l10 8-10 16z"/><path d="M6 12h20M16 4v24"/></svg></i><b>Polishers</b></div>
+      <div class="ab-node" style="left:66.5%;top:84.2%"><i><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="5"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5M7 7l3 3M22 22l3 3M7 25l3-3M22 10l3-3"/></svg></i><b>Astrologers</b></div>
+      <div class="ab-node" style="left:33.5%;top:84.2%"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M18 6l8 8-3 3-8-8z"/><path d="M15 9 5 25l2 2 16-10"/></svg></i><b>Artisans</b></div>
+      <div class="ab-node" style="left:13%;top:58.5%"><i><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="11" r="4"/><circle cx="22" cy="12" r="3"/><path d="M3 26c0-5 4-8 8-8s8 3 8 8M19 19c4-1 9 1 9 6"/></svg></i><b>Buyers</b></div>
+      <div class="ab-node" style="left:20.3%;top:26.3%"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 7c4-1 8-1 12 2v18c-4-3-8-3-12-2zM28 7c-4-1-8-1-12 2v18c4-3 8-3 12-2z"/></svg></i><b>Gemmology</b></div>
+    </div>
+  </div>
+</section>
+
+{%- comment -%} 7 START A CONVERSATION {%- endcomment -%}
+<section class="ab-talk" id="ab-talk">
+  <div class="ab-wrap">
+    <div>
+      <h2>Start a conversation.</h2>
+      <p class="ab-lede">You don't need to know what you want, and there's no hurry to decide. Come with:</p>
+      <ul class="ab-bring">
+        <li><a href="{{ ab_wa_url }}{{ 'Hi, I have a prescription from my astrologer and would like help choosing a gemstone.' | url_encode }}" target="_blank" rel="noopener">A prescription from your astrologer</a></li>
+        <li><a href="{{ ab_wa_url }}{{ 'Hi, I am looking for a gemstone to mark a milestone.' | url_encode }}" target="_blank" rel="noopener">A milestone</a></li>
+        <li><a href="{{ ab_wa_url }}{{ 'Hi, I have a piece of jewellery in mind and would like help choosing a gem for it.' | url_encode }}" target="_blank" rel="noopener">A piece of jewellery in mind</a></li>
+        <li><a href="{{ ab_wa_url }}{{ 'Hi, I have a question about gemstones.' | url_encode }}" target="_blank" rel="noopener">A question</a></li>
+      </ul>
+      <div class="ab-actions">
+        <a class="ab-wa-btn" href="{{ ab_wa_url }}{{ 'Hi, I would like some help choosing a gemstone on Precious Carats.' | url_encode }}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.3 19.4L3 29l6.8-1.8A13 13 0 1 0 16 3zm5.8 15.7c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1-1.8-.9-3-1.6-4.2-3.6-.3-.5.3-.5.9-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.9 5.2 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.6.3-.8.3-1.4.2-1.6-.1-.2-.3-.3-.6-.4z"/></svg>Chat on WhatsApp</a>
+      </div>
+    </div>
+    <ol>
+      <li>We understand what you're looking for.</li>
+      <li>We show you options.</li>
+      <li>We explain why one gem is better than another.</li>
+      <li>We suggest jewellery designs that suit your gem.</li>
+    </ol>
+  </div>
+</section>
+
+</div>
+
+<script>
+  /* The film plays in place when its poster is clicked (Vimeo or YouTube link,
+     same parsing as the homepage film). Without JavaScript, on a modified click,
+     or for a link it cannot read, the link simply opens in a new tab. */
+  (function () {
+    var link = document.querySelector('.pc-about .ab-video a[data-video-url]');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var url = link.getAttribute('data-video-url') || '';
+      var src = '';
+      var vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([0-9a-zA-Z]+))?/);
+      if (vm) {
+        src = 'https://player.vimeo.com/video/' + vm[1] + '?autoplay=1&title=0&byline=0&portrait=0';
+        var h = vm[2];
+        if (!h) { var hm = url.match(/[?&]h=([0-9a-zA-Z]+)/); if (hm) h = hm[1]; }
+        if (h) src += '&h=' + h;
+      } else {
+        var ym = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]+)/);
+        if (ym) src = 'https://www.youtube.com/embed/' + ym[1] + '?autoplay=1';
+      }
+      if (!src) return;
+      e.preventDefault();
+      var frame = document.createElement('iframe');
+      frame.src = src;
+      frame.title = 'The Journey of a Gem';
+      frame.allow = 'autoplay; fullscreen; picture-in-picture';
+      frame.allowFullscreen = true;
+      link.parentNode.replaceChild(frame, link);
+    });
+  })();
+</script>
 
 <script type="application/ld+json">
 {

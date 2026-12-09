@@ -1,26 +1,35 @@
 {%- comment -%}
-  About page section (template page.about). The copy lives in
-  snippets/about-body.liquid; anything typed into the page body in Shopify
-  admin renders underneath it.
+  About page section (template page.about). The page itself is
+  snippets/about-body.liquid, which runs edge to edge, so it is rendered
+  outside .page-width. Anything typed into the page body in Shopify admin
+  renders underneath it in the usual narrow column.
 {%- endcomment -%}
-<section class="page-section section-padding">
-  <div class="page-width page-width--narrow">
-    {%- render 'about-body', page: page -%}
-    {%- if page.content != blank -%}
-      <div class="about-page__extra">{{ page.content }}</div>
-    {%- endif -%}
-  </div>
-</section>
+{%- render 'about-body', page: page, video_url: section.settings.video_url -%}
 
-<style>
-  .about-page__extra { font-family: var(--font-body); font-size: 15px; line-height: 1.8; color: #333; margin-top: var(--space-xl); padding-top: var(--space-xl); border-top: 1px solid #eee; }
-  .about-page__extra p { margin: 0 0 var(--space-md); }
-  .about-page__extra a { color: var(--color-gold); text-decoration: underline; }
-</style>
+{%- if page.content != blank -%}
+  <section class="page-section section-padding">
+    <div class="page-width page-width--narrow">
+      <div class="about-page__extra">{{ page.content }}</div>
+    </div>
+  </section>
+  <style>
+    .about-page__extra { font-family: var(--font-body); font-size: 15px; line-height: 1.8; color: #333; }
+    .about-page__extra p { margin: 0 0 var(--space-md); }
+    .about-page__extra a { color: var(--color-gold); text-decoration: underline; }
+  </style>
+{%- endif -%}
 
 {% schema %}
 {
   "name": "About page",
-  "settings": []
+  "settings": [
+    {
+      "type": "text",
+      "id": "video_url",
+      "label": "Film link (Vimeo or YouTube)",
+      "default": "https://vimeo.com/1212368648/3facd48c1b",
+      "info": "The film in the From rough to ring section. The default is the homepage film."
+    }
+  ]
 }
 {% endschema %}

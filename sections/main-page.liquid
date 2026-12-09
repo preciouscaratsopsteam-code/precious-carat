@@ -16,11 +16,8 @@
 {%- if mp_gem != blank -%}
   {%- render 'gem-guide', page: page, gem_handle: mp_gem -%}
 {%- elsif page.handle == 'about' and page.content == blank -%}
-  <section class="page-section section-padding">
-    <div class="page-width page-width--narrow">
-      {%- render 'about-body', page: page -%}
-    </div>
-  </section>
+  {%- comment -%} runs edge to edge, so no .page-width around it {%- endcomment -%}
+  {%- render 'about-body', page: page -%}
 {%- elsif request.page_type == '404' -%}
   {%- comment -%} 404 template renders this section with no page object — give it real content instead of an empty heading {%- endcomment -%}
   <section class="page-section section-padding page-404">
