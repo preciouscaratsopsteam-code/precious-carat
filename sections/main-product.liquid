@@ -1957,7 +1957,10 @@ body{padding-bottom:var(--pdp-sticky-h)}
         });
 
         {% assign fee_cfg_product = section.settings.fee_product | default: settings.fee_product %}
-        {% if fee_cfg_product == blank %}
+        {% if fee_cfg_product.id == blank %}
+        {% assign fee_cfg_product = all_products['jewellery-making-customisation-charges-pc-making-charge-500'] %}
+        {% endif %}
+        {% if fee_cfg_product.id == blank %}
         {% assign fee_cfg_product = all_products['jewellery-making-customisation-charges'] %}
         {% endif %}
         {% assign fee_variant = fee_cfg_product.selected_or_first_available_variant %}
@@ -1966,9 +1969,17 @@ body{padding-bottom:var(--pdp-sticky-h)}
            via _master_id so removing the gem also removes its fee. No Liquid
            whitespace trimming here: a trimming tag glues the next JS line onto
            the preceding one — with a // comment above, the const vanished into
-           it and every submit threw ReferenceError. */
-        const FEE_VARIANT_ID = {{ fee_variant.id | default: 'null' }};
-        const FEE_UNIT_PAISE = {{ fee_variant.price | default: 0 }};
+           it and every submit threw ReferenceError.
+
+           The fee product is found by theme setting, then by handle. Its handle
+           was changed on 27 Oct 2026 (the SKU was appended) and from then until
+           9 Dec no fee line was added: the cart page showed the making charge
+           but checkout charged the gem alone. So if no lookup finds it, fall back
+           to the fee variant's id and its Rs. 500 unit price (SKU
+           PC-MAKING-CHARGE-500), which do not change when a handle does. The
+           same lookup is in sections/site-header.liquid. */
+        const FEE_VARIANT_ID = {{ fee_variant.id | default: 62503045857650 }};
+        const FEE_UNIT_PAISE = {{ fee_variant.price | default: 50000 }};
         if (FEE_VARIANT_ID && FEE_UNIT_PAISE > 0 && totalFeeRaw > 0) {
           const feeQty = Math.round(totalFeeRaw / FEE_UNIT_PAISE);
           if (feeQty > 0) {

@@ -660,19 +660,30 @@ a:hover .pc-gem{opacity:1}
 </script>
 
 {%- comment -%} Fee-product config for the cart reconciler in theme.js (kept from the previous header). {%- endcomment -%}
+{%- comment -%}
+  Found by theme setting, then by handle; the handle changed on 27 Oct 2026 (SKU appended), which
+  is why the old one is tried second. If no lookup finds the product, the fee variant's id and
+  its Rs. 500 unit price are used, so a renamed handle can never again leave the making charge
+  out of the cart. Same lookup as in sections/main-product.liquid.
+{%- endcomment -%}
 {% assign global_fee_product = settings.fee_product %}
-{% if global_fee_product == blank %}
+{% if global_fee_product.id == blank %}
+{% assign global_fee_product = all_products['jewellery-making-customisation-charges-pc-making-charge-500'] %}
+{% endif %}
+{% if global_fee_product.id == blank %}
 {% assign global_fee_product = all_products['jewellery-making-customisation-charges'] %}
 {% endif %}
 {% assign global_fee_variant = global_fee_product.selected_or_first_available_variant %}
-{% if global_fee_variant and global_fee_variant.price > 0 %}
+{% assign global_fee_variant_id = global_fee_variant.id | default: 62503045857650 %}
+{% assign global_fee_unit_price = global_fee_variant.price | default: 50000 %}
+{% if global_fee_unit_price > 0 %}
 <script>
   /* Fee-product config for the cart reconciler in theme.js. Keeps
      customization fee lines in sync with customized items on every page,
      including carts changed outside the theme (checkout apps, drawers). */
   window.PC_FEE_CONFIG = {
-    variantId: {{ global_fee_variant.id }},
-    unitPrice: {{ global_fee_variant.price }}
+    variantId: {{ global_fee_variant_id }},
+    unitPrice: {{ global_fee_unit_price }}
   };
 </script>
 {% endif %}
