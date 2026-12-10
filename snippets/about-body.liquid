@@ -4,8 +4,8 @@
   About page uses the default template with an empty body.
 
   A full-width editorial page: hero, the buyer's questions, what a listing
-  gives you, gemmology / astrology / jewellery, the film, where the knowledge
-  comes from, and the WhatsApp invitation. Every class starts with ab- and
+  gives you, gemmology / astrology / jewellery, what we sell, the film, where
+  the knowledge comes from, and the WhatsApp invitation. Every class starts with ab- and
   every rule sits under .pc-about, so nothing here reaches another page.
   Do not wrap the render in .page-width: the sections run edge to edge.
 
@@ -13,7 +13,9 @@
   (sections/main-about.liquid passes its "Film link" setting).
   The WhatsApp number is Theme settings → Business details, else the site
   default. The opening lines typed into WhatsApp are the quoted sentences in
-  the links of section 7.
+  the links of section 8.
+  "What we sell" (section 5) shows each collection's own image from Shopify
+  admin (Products → Collections); the words are in the lists above its markup.
   The structured data at the bottom is the same as on the earlier text page;
   company facts in it come from Theme settings → Business details.
 {%- endcomment -%}
@@ -153,7 +155,32 @@
 .ab-count b{font-family:var(--font-heading);font-weight:500;font-size:clamp(72px,8vw,96px);line-height:1;color:var(--ab-brass-dk)}
 .ab-count span{color:var(--ab-stone);max-width:14em;line-height:1.4}
 
-/* 5 journey: the film and the ordered steps */
+/* 5 what we sell: Navratna leads across the full width, the rest are cards.
+   The whole card is the link (the heading's link is stretched over it). */
+.ab-sell{padding:var(--ab-sec) 0;background:var(--ab-parch)}
+.ab-sell h2{margin-bottom:clamp(32px,4vw,56px)}
+.ab-sell-list{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.ab-sell-card{position:relative;background:#fff;display:flex;flex-direction:column}
+.ab-sell-img{aspect-ratio:16/9;overflow:hidden;background:var(--ab-sand)}
+.ab-sell-img img{width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+.ab-sell-card:hover .ab-sell-img img{transform:scale(1.04)}
+.ab-sell-txt{padding:22px 26px 28px}
+.ab-sell-txt h3{font-size:30px;line-height:1.1}
+.ab-sell-txt h3 a{display:flex;align-items:baseline;justify-content:space-between;gap:16px;text-decoration:none;transition:color .2s}
+.ab-sell-txt h3 a:before{content:"";position:absolute;inset:0;z-index:1}
+.ab-sell-txt h3 a:after{content:"\2192";font-family:var(--font-body);font-size:20px;line-height:1;color:var(--ab-brass-dk);transition:transform .2s}
+.pc-about .ab-sell-card:hover h3 a{color:var(--ab-brass-dk)}
+.ab-sell-card:hover h3 a:after{transform:translateX(4px)}
+.ab-sell-txt p{margin-top:8px;font-size:15px;color:var(--ab-stone)}
+.ab-sell-lead{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.ab-sell-lead .ab-sell-img{aspect-ratio:auto;position:relative}
+.ab-sell-lead .ab-sell-img:before{content:"";display:block;padding-top:44.44%}   /* 9:4, taller if the words beside it need the room */
+.ab-sell-lead .ab-sell-img img{position:absolute;inset:0}
+.ab-sell-lead .ab-sell-txt{align-self:center;padding:clamp(24px,3.2vw,48px)}
+.ab-sell-lead h3{font-size:clamp(34px,3.4vw,46px)}
+.ab-sell-lead p{font-size:17px;margin-top:14px}
+
+/* 6 journey: the film and the ordered steps */
 .ab-journey{background:var(--ab-ink);color:#fff;padding:var(--ab-sec) 0}
 .ab-journey .ab-wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"video head" "video steps";column-gap:clamp(40px,5vw,72px);align-content:center}
 .ab-journey h2{grid-area:head;align-self:end;color:#fff}
@@ -168,7 +195,7 @@
 .ab-steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;padding:13px 0;border-top:1px solid rgba(220,207,180,.18);font-size:16px;color:rgba(255,255,255,.9)}
 .ab-steps li:before{content:counter(s);font-family:var(--font-heading);font-size:24px;color:var(--ab-brass);line-height:1}
 
-/* 6 knowledge: the conversation circle */
+/* 7 knowledge: the conversation circle */
 .ab-know{background:var(--ab-parch);padding:var(--ab-sec) 0}
 .ab-know .ab-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:60px;align-items:center}
 .ab-know p{margin-top:20px;color:var(--ab-stone);max-width:24em;font-size:17px}
@@ -182,7 +209,7 @@
 .ab-node svg{width:26px;height:26px;stroke:var(--ab-brass-dk);fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .ab-node b{font-size:14px;font-weight:500}
 
-/* 7 conversation */
+/* 8 conversation */
 .ab-talk{padding:var(--ab-sec) 0}
 .ab-talk .ab-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(48px,6vw,80px)}
 .ab-bring{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;list-style:none}
@@ -195,13 +222,20 @@
 .ab-talk ol li:first-child{padding-top:0}
 .ab-talk ol li:before{content:counter(t);color:var(--ab-brass-dk);font-size:44px;line-height:.9}
 .ab-talk .ab-actions{margin-top:40px}
-.ab-wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:14px;padding:26px 52px;background:var(--ab-wa);color:var(--ab-ink);font-family:var(--font-accent);font-weight:500;font-size:22px;letter-spacing:.01em;text-decoration:none;transition:background .2s}
+.ab-wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:14px;padding:26px 52px;background:var(--ab-wa);font-family:var(--font-accent);font-weight:500;font-size:22px;letter-spacing:.01em;text-decoration:none;transition:background .2s}
 .ab-wa-btn:hover{background:#1fc45c}
+.pc-about .ab-wa-btn,.pc-about .ab-wa-btn:hover{color:#fff}
 .ab-wa-btn svg{width:32px;height:32px;fill:currentColor;flex:none}
 
 
 @media (prefers-reduced-motion:reduce){.pc-about *{transition:none!important}}
 
+@media (max-width:1140px){
+  /* Navratna card: the whole photo on top, the words under it */
+  .ab-sell-lead{display:flex}
+  .ab-sell-lead .ab-sell-img{aspect-ratio:3/1}
+  .ab-sell-lead .ab-sell-img:before{content:none}
+}
 @media (max-width:1024px){
   .ab-board,.ab-know .ab-wrap,.ab-talk .ab-wrap{grid-template-columns:minmax(0,1fr)}
   .ab-know .ab-wrap{gap:40px}
@@ -209,6 +243,7 @@
   .ab-journey h2{margin-bottom:28px}
   .ab-qlist{grid-template-columns:1fr 1fr;gap:44px 40px}
   .ab-small-print{grid-template-columns:1fr 1fr}
+  .ab-sell-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:720px){
   .ab-row{grid-template-columns:minmax(0,1fr);gap:32px}
@@ -239,6 +274,14 @@
   .ab-labs{display:block}
   .ab-labs ul{display:grid;grid-template-columns:1fr 1fr;margin-top:14px}
   .ab-labs li{width:auto}
+  /* what we sell: the photo sits beside the words, except on the Navratna card */
+  .ab-sell-list{grid-template-columns:minmax(0,1fr);gap:14px}
+  .ab-sell-lead .ab-sell-img{aspect-ratio:9/4}
+  .ab-sell-card:not(.ab-sell-lead){display:grid;grid-template-columns:116px minmax(0,1fr)}
+  .ab-sell-card:not(.ab-sell-lead) .ab-sell-img{aspect-ratio:auto;min-height:116px}
+  .ab-sell-txt,.ab-sell-lead .ab-sell-txt{padding:16px 18px 20px}
+  .ab-sell-txt h3{font-size:25px}.ab-sell-lead h3{font-size:32px}
+  .ab-sell-lead p{font-size:16px;margin-top:10px}
   .ab-video .ab-play{width:68px;height:68px}
   .ab-node{width:76px}.ab-node i{width:44px;height:44px}.ab-node svg{width:20px;height:20px}.ab-node b{font-size:12px}
   .ab-talk ol li{font-size:25px;grid-template-columns:52px 1fr;padding:22px 0}
@@ -399,7 +442,62 @@
   </div>
 </section>
 
-{%- comment -%} 5 ROUGH TO RING {%- endcomment -%}
+{%- comment -%}
+  5 WHAT WE SELL. One line per collection in each list below, in the same
+  order. The photo is the collection's own image; "focus" is the part of it
+  to keep in view when the card crops it (50% is the middle, 0% the left edge).
+{%- endcomment -%}
+{%- assign ab_sell_handles = 'navratna|upratnas|sacred-essentials|sanctum|beyond-nine|strand-edit' | split: '|' -%}
+{%- assign ab_sell_names = 'Navratna|Upratnas|Sacred Essentials|Sanctum|Beyond Nine|The Strand Edit' | split: '|' -%}
+{%- assign ab_sell_focus = '50%|50%|50%|4%|50%|2%' | split: '|' -%}
+{%- capture ab_sell_texts -%}
+The nine planetary gemstones of Vedic astrology: Ruby, Pearl, Red Coral, Emerald, Yellow Sapphire, Blue Sapphire, Hessonite and Cat's Eye, with White Sapphire and Opal as the traditionally accepted substitutes for Diamond.
+|The traditional substitute gems, for when the primary stone is out of reach.
+|Astrologically suitable natural gems under ₹50,000.
+|Collector-grade, exceptional stones.
+|Gems worn for beauty rather than astrology: Spinel, Padparadscha, Pink and Peach Sapphire, Colour-Change Sapphire.
+|Gem strands for ritual, design and quiet luxury.
+{%- endcapture -%}
+{%- assign ab_sell_texts = ab_sell_texts | split: '|' -%}
+<section class="ab-sell">
+  <div class="ab-wrap">
+    <h2>What we sell.</h2>
+    <ul class="ab-sell-list">
+      {%- for ab_handle in ab_sell_handles -%}
+        {%- assign ab_coll = collections[ab_handle] -%}
+        <li class="ab-sell-card{% if forloop.first %} ab-sell-lead{% endif %}">
+          <div class="ab-sell-img">
+            {%- if ab_coll.image -%}
+              <img src="{{ ab_coll.image | image_url: width: 1200 }}"
+                   srcset="{{ ab_coll.image | image_url: width: 600 }} 600w, {{ ab_coll.image | image_url: width: 1200 }} 1200w, {{ ab_coll.image | image_url: width: 1800 }} 1800w"
+                   sizes="{% if forloop.first %}(max-width:1024px) 150vw, 1050px{% else %}(max-width:640px) 520px, (max-width:1024px) 85vw, 640px{% endif %}"
+                   width="{{ ab_coll.image.width }}" height="{{ ab_coll.image.height }}" alt="" loading="lazy" decoding="async"
+                   style="object-position:{{ ab_sell_focus[forloop.index0] }} center">
+            {%- endif -%}
+          </div>
+          <div class="ab-sell-txt">
+            <h3><a href="/collections/{{ ab_handle }}">{{ ab_sell_names[forloop.index0] }}</a></h3>
+            <p>{{ ab_sell_texts[forloop.index0] | strip }}</p>
+          </div>
+        </li>
+      {%- endfor -%}
+      <li class="ab-sell-card">
+        <div class="ab-sell-img">
+          <img src="{{ 'sacred-ess-emerald.jpg' | asset_img_url: '600x' }}"
+               srcset="{{ 'sacred-ess-emerald.jpg' | asset_img_url: '600x' }} 600w, {{ 'sacred-ess-emerald.jpg' | asset_url }} 1168w"
+               sizes="(max-width:640px) 116px, (max-width:1024px) 50vw, 380px"
+               width="1168" height="1600" alt="" loading="lazy" decoding="async" style="object-position:center 92%">
+        </div>
+        <div class="ab-sell-txt">
+          <h3><a href="/pages/customised-jewellery">Customised jewellery</a></h3>
+          <p>Rings and pendants built around the gem you choose.</p>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+{%- comment -%} 6 ROUGH TO RING {%- endcomment -%}
 <section class="ab-journey">
   <div class="ab-wrap">
     <h2>From rough to ring.</h2>
@@ -420,7 +518,7 @@
   </div>
 </section>
 
-{%- comment -%} 6 WHERE THE KNOWLEDGE COMES FROM {%- endcomment -%}
+{%- comment -%} 7 WHERE THE KNOWLEDGE COMES FROM {%- endcomment -%}
 <section class="ab-know">
   <div class="ab-wrap">
     <div>
@@ -441,7 +539,7 @@
   </div>
 </section>
 
-{%- comment -%} 7 START A CONVERSATION {%- endcomment -%}
+{%- comment -%} 8 START A CONVERSATION {%- endcomment -%}
 <section class="ab-talk" id="ab-talk">
   <div class="ab-wrap">
     <div>
