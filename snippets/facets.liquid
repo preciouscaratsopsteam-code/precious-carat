@@ -285,6 +285,8 @@
                           data-weight-bucket
                           data-filter-name="{{ filter.values.first.param_name }}"
                           data-bucket-values="{{ _bucket_vals }}"
+                          data-bucket-min="{{ r_min }}"
+                          data-bucket-max="{{ r_max }}"
                           {% if _other_weight_active or _bucket_empty %}disabled style="opacity:.4;cursor:not-allowed;"{% endif %}
                         >
                           {% if r_max >= 100000 %}{{ r_min }} +{% elsif r_min == 0 %}Under {{ r_max }}{% else %}{{ r_min }} – {{ r_max }}{% endif %}
@@ -766,7 +768,11 @@
       var cur = new URLSearchParams(window.location.search);
       cur.forEach(function(val, key) {
         if (!/weight_(ratti|carats?)$/.test(key)) return;
-        var has = Array.prototype.some.call(form.querySelectorAll('input[type=checkbox][name="' + key + '"]'), function(i) { return i.value === val; });
+        // the URL is the source of truth: a listed value that is in the URL counts as selected
+        var has = false;
+        Array.prototype.forEach.call(form.querySelectorAll('input[type=checkbox][name="' + key + '"]'), function(i) {
+          if (i.value === val) { i.checked = true; has = true; }
+        });
         if (has) return;
         var sibling = form.querySelector('input[type=checkbox][name="' + key + '"]');
         var holder = (sibling && sibling.closest('[data-weight-checkboxes]')) || form.querySelector('[data-weight-checkboxes]') || form;
@@ -776,20 +782,60 @@
         holder.appendChild(cb);
       });
     })();
+    // A bucket owns the values listed on it, plus any selected weight inside its range (the URL
+    // can carry weights the list no longer has, e.g. before the weight index has loaded)
+    function inWeightBucket(btn, value) {
+      if ((btn.getAttribute('data-bucket-values') || '').split('|').indexOf(value) > -1) return true;
+      var n = parseFloat(value);
+      return n >= parseFloat(btn.getAttribute('data-bucket-min')) && n < parseFloat(btn.getAttribute('data-bucket-max'));
+    }
     // A bucket is active when any of its values is selected (server-side `value.active` misses unlisted values)
     window.plpSyncWeightBuckets = function() {
       form.querySelectorAll('[data-weight-bucket]').forEach(function(btn) {
         var name = btn.getAttribute('data-filter-name');
-        var vals = (btn.getAttribute('data-bucket-values') || '').split('|').filter(Boolean);
-        var on = vals.some(function(v) {
-          return Array.prototype.some.call(form.querySelectorAll('input[type=checkbox][name="' + name + '"]'), function(i) { return i.checked && i.value === v; });
-        });
+        var on = Array.prototype.some.call(form.querySelectorAll('input[type=checkbox][name="' + name + '"]'), function(i) { return i.checked && inWeightBucket(btn, i.value); });
         btn.classList.toggle('is-active', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         if (on) { btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = ''; }
       });
     };
     window.plpSyncWeightBuckets();
+
+    /* ── Weight state the server cannot see ───────────────────
+       For weights past its 100-value list Shopify reports no active values, so the server
+       renders neither the "✕ Reset" link nor the lock on the other unit. Take both from the URL. */
+    (function weightStateFromUrl() {
+      var keys = {}, units = {};
+      new URLSearchParams(window.location.search).forEach(function(val, key) {
+        var m = /weight_(ratti|carat)s?$/.exec(key);
+        if (m) { keys[key] = true; units[m[1]] = true; }
+      });
+      Object.keys(keys).forEach(function(key) {
+        var btn = form.querySelector('[data-weight-bucket][data-filter-name="' + key + '"]');
+        var box = btn && btn.closest('[data-weight-buckets]');
+        if (!box || box.parentNode.querySelector('.facets__reset')) return;
+        var rest = new URLSearchParams(window.location.search);
+        rest.delete(key); rest.delete('page');
+        var qs = rest.toString();
+        var head = document.createElement('div');
+        head.className = 'facets__filter-header';
+        var link = document.createElement('a');
+        link.className = 'facets__reset';
+        link.href = window.location.pathname + (qs ? '?' + qs : '');
+        link.textContent = '✕ Reset';
+        head.appendChild(link);
+        box.parentNode.insertBefore(head, box);
+      });
+      if (!!units.ratti === !!units.carat) return; // no weight filter, or both already applied
+      form.querySelectorAll('[data-weight-buckets]').forEach(function(box) {
+        var isRatti = box.getAttribute('data-weight-buckets').indexOf('ratti') > -1;
+        if (isRatti === !!units.ratti) return;
+        box.classList.add('is-disabled');
+        box.querySelectorAll('[data-weight-bucket]').forEach(function(b) {
+          b.disabled = true; b.style.opacity = '.4'; b.style.cursor = 'not-allowed';
+        });
+      });
+    })();
 
     /* ── Mutually exclusive Weight Carat / Weight Ratti ──────── */
     function getWeightInputs(kind) {
@@ -864,9 +910,8 @@
           var vals = (btn.getAttribute('data-bucket-values') || '').split('|').filter(Boolean);
           if (wasActive) {
             // Deselect only this bucket's values
-            vals.forEach(function(v) {
-              var cb = form.querySelector('input[type=checkbox][name="' + name + '"][value="' + v + '"]');
-              if (cb) cb.checked = false;
+            form.querySelectorAll('input[type=checkbox][name="' + name + '"]').forEach(function(cb) {
+              if (inWeightBucket(btn, cb.value)) cb.checked = false;
             });
           } else {
             // Add this bucket's values to any already-selected values (values beyond Shopify's
@@ -914,13 +959,18 @@
       var params = new URLSearchParams(new FormData(form));
       var currentUrl = new URLSearchParams(window.location.search);
 
-      // Carry over URL filters the form doesn't know about. Decide per KEY (not per value): the
-      // old per-value check kept only the first value of a multi-value filter, so a weight bucket
-      // (46 exact carat values) collapsed to a single value as soon as another filter was ticked.
-      var formKeys = {};
-      params.forEach(function(v, k) { formKeys[k] = true; });
+      // Carry over URL filters the form has no control for (the price range lives in the bar,
+      // hidden groups and values have no checkbox). Whatever the form does render, it decides
+      // alone: going by the keys left in FormData brought a filter straight back from the URL
+      // when its last value was unticked, so the last weight bucket could never be switched off.
+      var formValues = {}, formFields = {};
+      Array.prototype.forEach.call(form.elements, function(el) {
+        if (!el.name || el.disabled) return;
+        if (el.type === 'checkbox' || el.type === 'radio') formValues[el.name + '=' + el.value] = true;
+        else formFields[el.name] = true;
+      });
       currentUrl.forEach(function(val, key) {
-        if (key.indexOf('filter.') === 0 && !formKeys[key]) {
+        if (key.indexOf('filter.') === 0 && !formFields[key] && !formValues[key + '=' + val]) {
           params.append(key, val);
         }
       });
@@ -934,8 +984,8 @@
       // Featured is the default — keep it out of the URL entirely
       if (params.get('sort_by') === 'manual') params.delete('sort_by');
 
-      var newUrl = window.location.pathname + '?' + params.toString();
-      fetchFilteredPage(newUrl);
+      var qs = params.toString();
+      fetchFilteredPage(window.location.pathname + (qs ? '?' + qs : ''));
     }
 
     function fetchFilteredPage(url) {

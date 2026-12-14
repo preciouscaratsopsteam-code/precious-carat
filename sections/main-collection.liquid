@@ -787,7 +787,8 @@
                 {%- endif -%}
               {%- elsif _fl contains 'weight' -%}
                 {%- if filter.active_values.size > 0 -%}
-                  <a class="plp-tag" href="{{ filter.url_to_remove }}">{{ filter.label | escape }}
+                  {%- comment -%} data-plp-wtag: the script below swaps this for one tag per selected range, read from the URL {%- endcomment -%}
+                  <a class="plp-tag" data-plp-wtag="{{ filter.active_values.size }}" href="{{ filter.url_to_remove }}">{{ filter.label | escape }}
                     <svg width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1.4"/></svg>
                   </a>
                 {%- endif -%}
@@ -1563,6 +1564,83 @@
       sw.style.background = c;
       l.parentNode.insertBefore(sw, l);
     });
+  })();
+
+  /* ── weight tags from the URL: for weights past its 100-value list Shopify reports no active
+     values, so the server rendered no Weight tag and no "Clear all" and the filter could not be
+     removed. One tag per selected range (each removes just that range), plus the "Clear all"
+     links and the mobile badge the server left out. ── */
+  (function () {
+    var RANGES = [[0, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 10], [10, 1e9]];
+    var bar = root.querySelector('.plp-bar__scroll');
+    if (!bar) return;
+    function rangeOf(val) {
+      var n = parseFloat(val), i = 0;
+      if (isNaN(n)) return -1;
+      while (i < RANGES.length - 1 && n >= RANGES[i][1]) i++;
+      return i;
+    }
+    var cur = new URLSearchParams(window.location.search);
+    var seen = {}, picked = [];
+    cur.forEach(function (val, key) {
+      var m = /weight_(ratti|carat)s?$/.exec(key), i = rangeOf(val);
+      if (!m || i < 0 || seen[key + '|' + i]) return;
+      seen[key + '|' + i] = true;
+      picked.push({ key: key, unit: m[1] === 'carat' ? 'ct' : 'ratti', i: i });
+    });
+    if (!picked.length) return;
+    picked.sort(function (a, b) { return a.key === b.key ? a.i - b.i : (a.key < b.key ? -1 : 1); });
+
+    var foot = root.querySelector('.plp-filters__foot a');
+    var clearHref = (foot && foot.getAttribute('href')) || window.location.pathname;
+    function clearLink(cls) {
+      var a = document.createElement('a');
+      a.className = cls; a.href = clearHref; a.textContent = 'Clear all';
+      return a;
+    }
+    var tags = bar.querySelector('.plp-tags');
+    if (!tags) {
+      tags = document.createElement('div');
+      tags.className = 'plp-tags';
+      tags.setAttribute('aria-label', 'Active filters');
+      bar.insertBefore(tags, bar.firstChild);
+    }
+    var clear = tags.querySelector('.plp-tags__clear') || tags.appendChild(clearLink('plp-tags__clear'));
+    var serverCounted = 0;
+    tags.querySelectorAll('[data-plp-wtag]').forEach(function (t) {
+      serverCounted += parseInt(t.getAttribute('data-plp-wtag'), 10) || 0;
+      t.parentNode.removeChild(t);
+    });
+    picked.forEach(function (p) {
+      var r = RANGES[p.i], rest = new URLSearchParams();
+      cur.forEach(function (val, key) {
+        if (key === 'page' || (key === p.key && rangeOf(val) === p.i)) return;
+        rest.append(key, val);
+      });
+      var qs = rest.toString();
+      var a = document.createElement('a');
+      a.className = 'plp-tag';
+      a.href = window.location.pathname + (qs ? '?' + qs : '');
+      a.innerHTML = (p.i === 0 ? 'Under ' + r[1] : p.i === RANGES.length - 1 ? r[0] + '+' : r[0] + '–' + r[1]) + ' ' + p.unit
+        + ' <svg width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1.4"/></svg>';
+      tags.insertBefore(a, clear);
+    });
+
+    var rhead = root.querySelector('.plp-filters__rhead');
+    if (rhead && !rhead.querySelector('a')) rhead.appendChild(clearLink('plp-goldlink'));
+
+    var fbtn = document.getElementById('plpOpenFilters');
+    if (fbtn) {
+      var badge = fbtn.querySelector('.plp-fbtn__n');
+      var total = (badge ? parseInt(badge.textContent, 10) || 0 : 0) - serverCounted + picked.length;
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'plp-fbtn__n';
+        fbtn.appendChild(document.createTextNode(' '));
+        fbtn.appendChild(badge);
+      }
+      badge.innerHTML = total + '<span class="visually-hidden"> active</span>';
+    }
   })();
 
   /* ── exact facet counts on gem listings: strands are hidden from the grid, so fetch this section
