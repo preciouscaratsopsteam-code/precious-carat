@@ -180,6 +180,12 @@ look: Admin API token via the preciouscarats app's client-credentials grant → 
 GoKwik order that is not a test, not ₹0, not cancelled and at least 2 minutes old: POST the
 Purchase to Meta → tag the order. The tag is the state, so looks are idempotent.
 
+Since 15 Dec 2026 each look can also report the order to OpenAI Ads as `order_created`
+(`../openai-capi/openai_capi_sync.py`: its own weight, tag `oai-capi-sent` and switch
+`OPENAI_CAPI_START`; see `../openai-capi/README.md`). It uses `payment_kind` and the Shopify
+helpers of `meta_capi_sync.py`, so the rule for what counts as COD lives here only. It runs
+after the Meta look and its outcome never stops or fails the chain of runs.
+
 **Timing (5 Dec 2026).** Meta's guidance for Conversions API events is within 1 hour for sales
 and catalogue ads ([recommended and maximum delay times](https://www.facebook.com/business/help/801591810609156));
 after that, delivery optimisation gets worse. GitHub's schedule cannot keep that: it starts a

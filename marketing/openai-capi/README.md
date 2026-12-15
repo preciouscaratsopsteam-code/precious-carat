@@ -1,35 +1,131 @@
-# OpenAI Conversions API (ChatGPT ads) — `order_created` from Shopify Flow
+# OpenAI Conversions API (ChatGPT ads): `order_created` for every GoKwik order
 
-Purchases on preciouscarats.com happen inside GoKwik's checkout popup, which the storefront
-(and so the OpenAI browser pixel) never sees. Since the GoKwik theme went live on 8 Oct 2026 no
-`order_created` has reached OpenAI. This folder fixes that **server-side, with no server of ours**:
-Shopify Flow sees every order and posts it straight to OpenAI's Conversions API.
+Purchases on preciouscarats.com happen inside GoKwik's checkout, which the storefront (and so the
+OpenAI browser pixel) never sees, so no `order_created` reaches OpenAI Ads from the browser. The
+order is reported **server-side** instead: the job that already looks for new orders every few
+minutes for Meta posts each one to OpenAI's Conversions API as well.
 
 | Event | How it reaches OpenAI | Status |
 |---|---|---|
 | `page_viewed`, `contents_viewed` | browser pixel, `layout/theme.liquid` | live |
-| `items_added` | browser pixel, `assets/oaiq-events.js` | live |
-| `checkout_started` | browser pixel, `assets/oaiq-events.js` | **broken under GoKwik until the theme file below is deployed** (GoKwik swallows the button click) |
-| `order_created` | **Shopify Flow → Conversions API** (this README) | needs the workflow created once in admin |
+| `items_added`, `checkout_started` | browser pixel, `assets/oaiq-events.js` | live |
+| `order_created` | **`openai_capi_sync.py` → Conversions API** (below) | built 15 Dec 2026; sends once it is switched on |
 
-The other three events have no server-side trigger in Shopify (nothing fires on a page view or an
-add-to-cart outside the browser), and calling the Conversions API from the browser would publish the
-API key, so they stay on the pixel. That is the normal split: the Conversions API exists for the
-conversion the server knows about, the purchase.
+The other events have no server-side trigger in Shopify (nothing fires on a page view or an
+add-to-cart outside the browser), and calling the Conversions API from the browser would publish
+the key, so they stay on the pixel. OpenAI's list of standard events has nothing for payment
+info, shipping info, cancellations or refunds; such a step could only go as a `custom` event, and
+the payment step happens inside GoKwik's checkout, where only GoKwik can see it.
+
+## `order_created` with a weighted value (15 Dec 2026)
+
+Asked for on 14 Dec 2026: the value OpenAI gets says what an order is worth to us.
+
+| Order | Value sent |
+|---|---|
+| Cash on delivery, and partial COD (a token paid upfront, the rest on delivery) | **70%** of the order total |
+| Fully prepaid (UPI, card, Snapmint) | **100%** |
+
+- Which order is which is decided by `payment_kind` in `../meta-capi/meta_capi_sync.py`, the rule
+  the Meta Purchase uses: GoKwik's `Payment_Method` attribute first, then the `COD` / `PPCOD-…`
+  tags and the gateway name; an order with none of these that was unpaid when placed counts as COD.
+  Only the weight differs: Meta gets COD at 0.5 (`META_COD_VALUE_WEIGHT`), OpenAI at 0.7
+  (`OPENAI_COD_VALUE_WEIGHT`, both set in `.github/workflows/meta-capi.yml`).
+- The weight is on the event's `amount` only. Each line item keeps the price the buyer was charged.
+- Sent: every GoKwik order that is not a test, not ₹0, not cancelled, at least 2 minutes old and
+  less than 7 days old (OpenAI refuses older timestamps). An order cancelled before the job
+  reaches it is never sent. Sent orders get the tag `oai-capi-sent`, so each goes out once;
+  the event id is `order_<Shopify order id>` and OpenAI ignores a repeat with the same id.
+- With the order go: SHA-256 of email, phone, first and last name and customer id, normalised as
+  OpenAI's Conversions API page says; city, region, postcode, country, IP and user agent as they
+  are; the ChatGPT click id (`oppref`) and the browser reference (`obref`) the theme saved on the
+  cart; item ids = SKU, as in the product feed.
+- It runs inside `.github/workflows/meta-capi.yml`, after each look for Meta: about every 3
+  minutes, so an order reaches OpenAI 2 to 6 minutes after it is placed. A failure here is listed
+  in the run's summary and never stops the Meta chain. Logs are public: totals only.
+
+### Switching it on
+
+Nothing is sent until both of these exist in the GitHub repository:
+
+1. **The key.** Ads Manager → Conversions → Conversion keys → copy the "Order Created" key (an
+   `sk-svcacct-…` key; the briefing PDF of October lists the same four keys). Then in a terminal
+   in this repository: `gh secret set OPENAI_CAPI_KEY` and paste it at the prompt. Never put it
+   in a file that is committed. Keys belong to the pixel, not to one event: on 13 Oct 2026 the
+   Order Created key was accepted for this event with `validate_only`.
+2. **A check.** Actions → "Meta CAPI purchase sync" → Run workflow with **dry run** and
+   **openai_validate** ticked. The summary must show
+   `openai: key and event accepted (validate_only, nothing stored)` and a line
+   `validated N … failed 0` for the recent orders. Nothing is stored at OpenAI, no order is tagged.
+3. **The switch.** `gh variable set OPENAI_CAPI_START --body 2026-12-15T00:00:00Z` (orders placed
+   from this moment on are sent). The time may lie up to 7 days back: no one has reported those
+   orders to OpenAI, so they are sent once, each with its own order time. A run reads the variable
+   when it starts, so it applies with the next run (within 55 minutes), or at once if the run in
+   progress is cancelled and one is started by hand with dry run unticked.
+4. **Look in OpenAI.** Ads Manager → Conversions → Event Stream → Start polling: `order_created`
+   with source `server_to_server` (the pixel's own events show `pixel_sdk`) after the next order.
+   The warning "No server-to-server events in the last 24 complete UTC hours" clears once an
+   order has been sent in a complete UTC day; on days without an order it comes back.
+
+To switch it off: `gh variable delete OPENAI_CAPI_START` (applies with the next run).
+
+### By hand
+
+```bash
+python3 marketing/openai-capi/test_capi_sync.py                        # the rules, no network
+# with SHOPIFY_SHOP, SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET, OPENAI_CAPI_KEY in .env at the repo root:
+python3 marketing/openai-capi/openai_capi_sync.py check                # Shopify access + the key (made-up event, nothing stored)
+python3 marketing/openai-capi/openai_capi_sync.py sync --dry-run --verbose --since 2026-12-08T00:00:00Z
+python3 marketing/openai-capi/openai_capi_sync.py send --order "#1164" --validate --show   # one order, checked by OpenAI, not stored
+```
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `flow-order-created-body.liquid` | The request body for Flow's **Send HTTP request** action. Builds the OpenAI event from the order: id `order_<order id>`, paise amounts, line items (customisation-fee line dropped), SHA-256 email / phone / name, city / region / postcode / country, IP + user agent (GoKwik writes them on the order), the ChatGPT click id. |
-| `render_test.py` | Renders that template locally against a GoKwik-shaped sample order, checks the JSON, and with `--validate` sends it to OpenAI with `validate_only: true` (nothing stored). Last run 13 Oct 2026: `{"accepted_events":1}`. |
-| `../../assets/oaiq-events.js` | Theme side: copies the click id (`__oppref` cookie / `?oppref=`) and browser ref (`__obref`) onto the cart as `_oaiq_oppref` / `_oaiq_obref` so Flow can forward them, and fires `checkout_started` when a GoKwik button is pressed. |
+| `openai_capi_sync.py` | The job: reads new orders, weights the value, posts `order_created`, tags the order. |
+| `test_capi_sync.py` | Rules check for it, no network. |
+| `flow-order-created-body.liquid`, `render_test.py` | Older alternative, **not in use and not weighted**: a body for Shopify Flow's Send HTTP request action, and its local test. See the end of this page. |
+| `../../assets/oaiq-events.js` | Theme side: copies the click id (`__oppref` cookie / `?oppref=`) and browser ref (`__obref`) onto the cart as `_oaiq_oppref` / `_oaiq_obref` so the order carries them, and fires `checkout_started` when a GoKwik button is pressed. |
 
-Keys: the four `sk-svcacct-…` keys in the briefing PDF are the ones already in `.env`
-(`OPENAI_CAPI_KEY` = the "Order Created" one). Keys are issued per pixel, not per event, so any one of
-them sends every event type. Never commit them; the PDF itself should stay private.
+## How attribution works
 
-## One-time setup in Shopify admin (about 10 minutes)
+- OpenAI appends `?oppref=…` to ad landing URLs. The pixel stores it in the `__oppref` cookie
+  (30 days) and creates a `__obref` browser reference (365 days).
+- The theme copies both onto the cart at add-to-cart and at checkout start. Shopify / GoKwik carry
+  cart attributes onto the order as `customAttributes`; the job reads `_oaiq_oppref` →
+  event `oppref` and `_oaiq_obref` → `user.obref`.
+- Fallback: GoKwik records the page the checkout started from as `full_url`; if that URL still has
+  `oppref=` the job takes it from there (GoKwik's Buy Now bypasses the cart, so this is the
+  only route for those orders).
+- Matching also uses hashed email/phone/name and raw city/region/postcode/country/IP/user agent,
+  all normalised exactly as OpenAI's CAPI docs specify.
+- If a browser `order_created` ever fires again (Shopflo thank-you page), it uses the same
+  `event_id` (`order_<id>`), so OpenAI deduplicates.
+
+Smoke test of the theme side: open `https://www.preciouscarats.com/?oppref=test123`, add a gem to
+the cart, then in the console run `fetch('/cart.js').then(r=>r.json()).then(c=>console.log(c.attributes))`
+→ `_oaiq_oppref: "test123"` and `_oaiq_obref: "…"`.
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| Run summary: `openai: FAILED: HTTP 400` | OpenAI refused the event. Run `send --order "#…" --validate` by hand (or a dry run with **openai_validate** and **verbose** ticked; that log is public) to see its answer. One bad field refuses the whole event. |
+| `HTTP 401` | Wrong or revoked key in the secret `OPENAI_CAPI_KEY`. |
+| `HTTP 403` `error code: 1010` | OpenAI's edge blocks some user agents (Python-urllib's default is one). The job sends its own; if that changes, set another in `USER_AGENT`. |
+| Summary says sent, nothing in Ads Manager | The event stream shows the last ~15 minutes only; check Insights for attributed conversions later. `validate_only` events never appear. |
+| `switched on, but the secret OPENAI_CAPI_KEY is missing` | Step 1 above. |
+
+## Older alternative: Shopify Flow (not in use)
+
+Written on 13 Oct 2026, before the order job existed. It is not running: on 14 Dec 2026 Ads
+Manager had received no `order_created` at all, and no order carries the tag its second step
+adds. It sends the **full** order value. Do not switch it on next to the job: both use the event
+id `order_<order id>`, OpenAI keeps whichever arrives first, and Flow runs within seconds, so
+every order would count at 100%.
+
+### One-time setup in Shopify admin (about 10 minutes)
 
 Store plan is **Grow**, which includes Flow's Send HTTP request action (Grow / Advanced / Plus only).
 
@@ -66,40 +162,3 @@ Store plan is **Grow**, which includes Flow's Send HTTP request action (Grow / A
    Note: the briefing PDF lists the same conversion-event ID for "Item Added" and "Checkout started";
    those IDs are only used to attach an event type to a campaign, never sent in a payload, but worth
    re-checking in Ads Manager.
-
-## Deploying the theme file
-
-The live theme ("GoKwik Theme <> 01/10/26") is not connected to GitHub, so pushes do not deploy.
-Either paste `assets/oaiq-events.js` into Online Store → Themes → current theme → Edit code →
-`assets/oaiq-events.js`, or connect branch `gokwik-theme-sync` as a theme and publish it
-(see the deploy notes in the repo memory). The file is self-contained; nothing else changes.
-
-Smoke test after deploy: open `https://www.preciouscarats.com/?oppref=test123`, add a gem to the
-cart, then in the console run `fetch('/cart.js').then(r=>r.json()).then(c=>console.log(c.attributes))`
-→ `_oaiq_oppref: "test123"` and `_oaiq_obref: "…"`. Press Checkout: with `debug:true` in the pixel
-init you would see `checkout_started` in the console; in Ads Manager it appears in the event stream.
-
-## How attribution works
-
-- OpenAI appends `?oppref=…` to ad landing URLs. The pixel stores it in the `__oppref` cookie
-  (30 days) and creates a `__obref` browser reference (365 days).
-- The theme copies both onto the cart at add-to-cart and at checkout start. Shopify / GoKwik carry
-  cart attributes onto the order as `customAttributes`; the Flow body reads `_oaiq_oppref` →
-  event `oppref` and `_oaiq_obref` → `user.obref`.
-- Fallback: GoKwik records the page the checkout started from as `full_url`; if that URL still has
-  `oppref=` the template takes it from there (GoKwik's Buy Now bypasses the cart, so this is the
-  only route for those orders).
-- Matching also uses hashed email/phone/name and raw city/region/postcode/country/IP/user agent,
-  all normalised exactly as OpenAI's CAPI docs specify.
-- If a browser `order_created` ever fires again (Shopflo thank-you page), it uses the same
-  `event_id` (`order_<id>`), so OpenAI deduplicates.
-
-## Troubleshooting
-
-| Symptom in Flow run history | Cause / fix |
-|---|---|
-| `400` | Body did not validate. Run `python3 marketing/openai-capi/render_test.py --validate` locally; usual culprits are an edited template or an order older than 7 days (Run Flow automation on a recent one). |
-| `401` | Wrong or revoked key in the secret. |
-| `403` `error code: 1010` | OpenAI's edge blocks some user agents. Shopify-style UAs were tested fine on 13 Oct 2026; only `Python-urllib` was blocked. |
-| `timestamp_ms` empty in the rendered body | Flow's `date` filter did not parse `order.createdAt`. Replace `order.createdAt | date: "%s"` with `"now" | date: "%s"` in the template (Flow runs within seconds of the order anyway). |
-| Event missing in Ads Manager but Flow shows 200 | The event stream shows the last ~15 minutes only; check Insights for attributed conversions later. `validate_only: true` events never appear. |
