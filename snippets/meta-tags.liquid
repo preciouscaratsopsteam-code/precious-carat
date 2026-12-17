@@ -63,6 +63,15 @@
 {%- endif -%}
 
 {%- comment -%}
+  Blog topic pages (/blogs/<blog>/tagged/<tag>): seo_topic comes from
+  layout/theme.liquid (already capitalised and escaped), so og:/twitter: titles
+  lead with the topic the same way the <title> does (SEO round 2, item 4).
+{%- endcomment -%}
+{%- if seo_topic != blank -%}
+  {%- assign mt_title = seo_topic | append: ' – ' | append: mt_title -%}
+{%- endif -%}
+
+{%- comment -%}
   Description. page_description is Shopify's own hierarchy (admin SEO field,
   else the resource's text); templates whose fallback is blank or boilerplate
   get a specific line instead. 404 and policy pages keep the shop default.
@@ -176,7 +185,7 @@
 
 {%- if part == 'title' -%}
   {{- mt_title | replace: 'Srilankan', 'Sri Lankan' | replace: 'srilankan', 'Sri Lankan' | escape_once -}}
-  {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
+  {%- if current_tags and seo_topic == blank %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
   {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
   {%- unless mt_title contains mt_brand or mt_title contains shop.name %} &ndash; {{ mt_brand }}{% endunless -%}
 {%- elsif part == 'description' -%}

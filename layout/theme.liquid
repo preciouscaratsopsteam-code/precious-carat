@@ -47,9 +47,29 @@
       {%- if template.name == 'index' -%}
         {%- assign seo_title = settings.homepage_title | default: 'Certified Gemstones, Treatment Disclosed | Precious Carats' -%}
       {%- endif -%}
+      {%- comment -%}
+        Blog topic pages (/blogs/<blog>/tagged/<tag>) lead with the topic instead of
+        ending in &ndash; tagged "blue sapphire": "Blue Sapphire &ndash; Journal &ndash; Precious Carats"
+        (SEO round 2, item 4). Only the first letter of each word is raised, so
+        acronyms and names keep the casing the editor typed.
+      {%- endcomment -%}
+      {%- assign seo_topic = '' -%}
+      {%- if template.name == 'blog' and current_tags -%}
+        {%- capture seo_topic -%}
+          {%- for seo_tag in current_tags -%}
+            {%- assign seo_tag_words = seo_tag | split: ' ' -%}
+            {%- for seo_w in seo_tag_words -%}
+              {{- seo_w | slice: 0 | upcase | escape -}}{{- seo_w | slice: 1, seo_w.size | escape -}}{%- unless forloop.last %} {% endunless -%}
+            {%- endfor -%}
+            {%- unless forloop.last -%}, {% endunless -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+        {%- assign seo_topic = seo_topic | strip -%}
+      {%- endif -%}
       <title>
+        {%- if seo_topic != blank -%}{{ seo_topic }} &ndash; {% endif -%}
         {{ seo_title }}
-        {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
+        {%- if current_tags and seo_topic == blank %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
         {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
         {%- unless seo_title contains site_brand or seo_title contains shop.name %} &ndash; {{ site_brand }}{% endunless -%}
       </title>
@@ -88,7 +108,7 @@
       <link href="{{ google_fonts_href }}" rel="stylesheet" media="print" onload="this.media='all'">
       <noscript><link href="{{ google_fonts_href }}" rel="stylesheet"></noscript>
 
-      {% render 'meta-tags', seo_title: seo_title %}
+      {% render 'meta-tags', seo_title: seo_title, seo_topic: seo_topic %}
 
       {{ 'base.css' | asset_url | stylesheet_tag }}
       {{ 'component-header.css' | asset_url | stylesheet_tag }}
