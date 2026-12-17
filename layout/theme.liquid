@@ -59,7 +59,7 @@
           {%- for seo_tag in current_tags -%}
             {%- assign seo_tag_words = seo_tag | split: ' ' -%}
             {%- for seo_w in seo_tag_words -%}
-              {{- seo_w | slice: 0 | upcase | escape -}}{{- seo_w | slice: 1, seo_w.size | escape -}}{%- unless forloop.last %} {% endunless -%}
+              {{- seo_w | slice: 0 | upcase | escape -}}{{- seo_w | slice: 1, seo_w.size | escape -}}{%- unless forloop.last -%}{{ ' ' }}{%- endunless -%}
             {%- endfor -%}
             {%- unless forloop.last -%}, {% endunless -%}
           {%- endfor -%}
