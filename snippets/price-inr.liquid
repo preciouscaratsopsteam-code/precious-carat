@@ -7,6 +7,8 @@
   data-paise always holds the rupee amount in paise; the script never changes it.
   Pass convert: false for an amount that must always read in rupees, e.g. the
   "billed in INR at checkout" notes.
+  Pass paise: true to keep the paise when there are any (582750 → ₹5,827.50), for an
+  amount that must match checkout to the paisa, e.g. the cart's coupon saving.
 {%- endcomment -%}
 {%- assign _r = amount | default: 0 | divided_by: 100 | append: '' -%}
 {%- assign _len = _r.size -%}
@@ -26,5 +28,12 @@
     {%- assign _out = _out | append: _ch -%}
   {%- endfor -%}
   {%- assign _out = _out | append: ',' | append: _tail -%}
+{%- endif -%}
+{%- if paise == true -%}
+  {%- assign _p = amount | default: 0 | modulo: 100 -%}
+  {%- if _p > 0 -%}
+    {%- assign _pp = _p | prepend: '0' | slice: -2, 2 -%}
+    {%- assign _out = _out | append: '.' | append: _pp -%}
+  {%- endif -%}
 {%- endif -%}
 <span class="price-inr{% unless convert == false %} pc-money{% endunless %}"{% unless convert == false %} data-paise="{{ amount | default: 0 }}"{% endunless %}><span class="price-inr__sym">₹</span>{{ _out }}</span>

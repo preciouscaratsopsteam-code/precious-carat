@@ -2,6 +2,21 @@
   "sections": {
     "main": {
       "type": "main-cart",
+      "blocks": {
+        "offer_firstorder": {
+          "type": "offer",
+          "settings": {
+            "title": "5% off above ₹2,000",
+            "code": "FIRSTORDER",
+            "percent_off": 5,
+            "min_order": 2000,
+            "ends_at": "",
+            "members_only": false,
+            "once_per_customer": true
+          }
+        }
+      },
+      "block_order": ["offer_firstorder"],
       "settings": {}
     }
   },
