@@ -1232,6 +1232,16 @@
       {%- assign faq_base = faq_base | strip -%}
       {%- comment -%} Only when the handle really names that gem (yellow-topaz must not borrow the blue-topaz FAQ) {%- endcomment -%}
       {%- if faq_base != blank and faq_base != gem_handle and gem_handle contains faq_base -%}{%- assign faq_gem = faq_base -%}{%- endif -%}
+      {%- comment -%}
+        Collections whose gem has a FAQ in cht-faq under another handle and no base-gem rule above.
+        Only reached while cht-faq has nothing for the handle itself, so adding the handle
+        to a `when` line there takes over.
+      {%- endcomment -%}
+      {%- case gem_handle -%}
+        {%- when 'australian-opal', 'fire-opal' -%}{%- assign faq_gem = 'opal' -%}
+        {%- when 'irani-turquoise' -%}{%- assign faq_gem = 'turquoise' -%}
+        {%- when 'khooni-neelam' -%}{%- assign faq_gem = 'purple-sapphire' -%}
+      {%- endcase -%}
     {%- endif -%}
     {%- capture acc_7 -%}{%- render 'cht-faq', gem_handle: faq_gem -%}{%- endcapture -%}
   {%- endif -%}
