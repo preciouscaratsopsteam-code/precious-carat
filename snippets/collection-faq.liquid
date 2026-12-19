@@ -1,36 +1,134 @@
 {%- comment -%}
-  Collection FAQ from the custom.faq metafield (SEO brief C2) — the content
-  team fills FAQs per collection in admin without a code change.
+  Collection FAQ from the custom.faq metafield — the content team fills it per
+  collection in Shopify admin (Collections → the collection → Metafields → FAQ),
+  no code change needed.
 
-  Metafield: namespace custom, key faq, type JSON. Value is a list of objects:
-    [
-      { "q": "Is a 7 ratti pukhraj enough?", "a": "<p>Most astrologers…</p>" },
-      { "question": "…", "answer": "…" }
-    ]
-  Both q/a and question/answer keys are accepted; answers may contain HTML.
-  When the metafield is empty the caller falls back to snippets/cht-faq.liquid.
+  The store's definition is RICH TEXT (75 collections filled since May 2026).
+  The first version of this snippet (3 Oct 2026) only understood a JSON list,
+  so every collection with a filled FAQ field showed an empty FAQ panel and no
+  FAQPage schema. Both types are read now:
 
-  Params: collection, part — 'html' (default, same markup as cht-faq so the
-  PLP accordion JS formats it) or 'json' (FAQPage mainEntity items).
+  rich_text_field — each bullet or paragraph that holds "Question? Answer" is
+    one FAQ: the question is the text up to the first "?", the answer is the
+    rest. A question alone on its line takes the next line as its answer; a
+    line without "?" continues the answer above it. "→" items inside an answer
+    become a bullet list. Everything from the first heading after the questions
+    ("Final Note", "The PreciousCarats Promise", …) is closing copy: shown
+    under the questions, left out of the FAQPage schema.
+  json — [{ "q": "…", "a": "<p>…</p>" }, …] ("question" / "answer" keys also
+    accepted; answers may contain HTML).
+
+  Outputs NOTHING when no question is found, so the caller can fall back to the
+  FAQ written in snippets/cht-faq.liquid.
+
+  Params: collection, part — 'html' (default; same markup as cht-faq, so the
+  PLP accordion styles it) or 'json' (FAQPage mainEntity items, no <script>).
 {%- endcomment -%}
-{%- assign cf_items = collection.metafields.custom.faq.value -%}
-{%- if cf_items.size > 0 -%}
+{%- assign cf_mf = collection.metafields.custom.faq -%}
+{%- assign cf_pairs = '' -%}
+{%- assign cf_tail = '' -%}
+
+{%- if cf_mf.type == 'rich_text_field' -%}
+  {%- comment -%} One chunk per block (list item, paragraph, heading); headings carry a marker {%- endcomment -%}
+  {%- assign cf_src = cf_mf | metafield_tag | replace: '<br', ' <br' | replace: '</li>', '</li>[[CFB]]' | replace: '</p>', '</p>[[CFB]]' -%}
+  {%- for cf_n in (1..6) -%}
+    {%- assign cf_h_open = '<h' | append: cf_n -%}
+    {%- assign cf_h_close = '</h' | append: cf_n | append: '>' -%}
+    {%- assign cf_h_open_to = '[[CFB]][[CFH]]' | append: cf_h_open -%}
+    {%- assign cf_h_close_to = cf_h_close | append: '[[CFB]]' -%}
+    {%- assign cf_src = cf_src | replace: cf_h_open, cf_h_open_to | replace: cf_h_close, cf_h_close_to -%}
+  {%- endfor -%}
+  {%- assign cf_blocks = cf_src | split: '[[CFB]]' -%}
+  {%- assign cf_in_tail = false -%}
+  {%- assign cf_wait_q = '' -%}
+  {%- for cf_b in cf_blocks -%}
+    {%- assign cf_t = cf_b | remove: '[[CFH]]' | strip_html | newline_to_br | replace: '<br />', ' ' | strip_newlines | replace: '   ', ' ' | replace: '  ', ' ' | replace: '  ', ' ' | strip -%}
+    {%- if cf_t == blank -%}{%- continue -%}{%- endif -%}
+
+    {%- if cf_b contains '[[CFH]]' -%}
+      {%- comment -%} A heading above the first question is only a title; after the questions it opens the closing copy {%- endcomment -%}
+      {%- if cf_pairs == blank -%}{%- continue -%}{%- endif -%}
+      {%- assign cf_in_tail = true -%}
+      {%- assign cf_tail = cf_tail | append: '<h3>' | append: cf_t | append: '</h3> ' -%}
+      {%- continue -%}
+    {%- endif -%}
+
+    {%- if cf_in_tail -%}
+      {%- comment -%} Closing copy keeps its line breaks {%- endcomment -%}
+      {%- assign cf_lines = cf_b | replace: '<br />', '[[CFL]]' | replace: '<br/>', '[[CFL]]' | replace: '<br>', '[[CFL]]' | strip_html | strip | newline_to_br | replace: '<br />', '[[CFL]]' | strip_newlines | split: '[[CFL]]' -%}
+      {%- assign cf_p = '' -%}
+      {%- for cf_l in cf_lines -%}
+        {%- assign cf_l2 = cf_l | strip -%}
+        {%- if cf_l2 == blank -%}{%- continue -%}{%- endif -%}
+        {%- if cf_p != blank -%}{%- assign cf_p = cf_p | append: '<br>' -%}{%- endif -%}
+        {%- assign cf_p = cf_p | append: cf_l2 -%}
+      {%- endfor -%}
+      {%- if cf_p != blank -%}{%- assign cf_tail = cf_tail | append: '<p>' | append: cf_p | append: '</p> ' -%}{%- endif -%}
+      {%- continue -%}
+    {%- endif -%}
+
+    {%- if cf_t contains '?' -%}
+      {%- assign cf_q = cf_t | split: '?' | first | append: '?' -%}
+      {%- assign cf_a = cf_t | remove_first: cf_q | strip -%}
+      {%- if cf_a == blank -%}
+        {%- assign cf_wait_q = cf_q -%}
+        {%- continue -%}
+      {%- endif -%}
+      {%- assign cf_wait_q = '' -%}
+    {%- elsif cf_wait_q != blank -%}
+      {%- assign cf_q = cf_wait_q -%}
+      {%- assign cf_a = cf_t -%}
+      {%- assign cf_wait_q = '' -%}
+    {%- elsif cf_pairs != blank -%}
+      {%- assign cf_pairs = cf_pairs | append: '[[CFEND]]' | remove: '[[CFI]][[CFEND]]' | append: ' ' | append: cf_t | append: '[[CFI]]' -%}
+      {%- continue -%}
+    {%- else -%}
+      {%- continue -%}
+    {%- endif -%}
+
+    {%- if cf_a contains '→' -%}
+      {%- assign cf_bits = cf_a | split: '→' -%}
+      {%- assign cf_a = cf_bits.first | strip -%}
+      {%- assign cf_li = '' -%}
+      {%- for cf_bit in cf_bits offset: 1 -%}
+        {%- assign cf_bit2 = cf_bit | strip -%}
+        {%- if cf_bit2 != blank -%}{%- assign cf_li = cf_li | append: '<li>' | append: cf_bit2 | append: '</li> ' -%}{%- endif -%}
+      {%- endfor -%}
+      {%- if cf_li != blank -%}{%- assign cf_a = cf_a | append: '<ul>' | append: cf_li | append: '</ul>' -%}{%- endif -%}
+    {%- endif -%}
+    {%- assign cf_pairs = cf_pairs | append: cf_q | append: '[[CFQ]]' | append: cf_a | append: '[[CFI]]' -%}
+  {%- endfor -%}
+
+{%- elsif cf_mf.value != blank -%}
+  {%- assign cf_list = cf_mf.value -%}
+  {%- for cf_it in cf_list -%}
+    {%- assign cf_q = cf_it.q | default: cf_it.question | strip -%}
+    {%- assign cf_a = cf_it.a | default: cf_it.answer | strip -%}
+    {%- if cf_q == blank or cf_a == blank -%}{%- continue -%}{%- endif -%}
+    {%- assign cf_pairs = cf_pairs | append: cf_q | append: '[[CFQ]]' | append: cf_a | append: '[[CFI]]' -%}
+  {%- endfor -%}
+{%- endif -%}
+
+{%- assign cf_pairs = cf_pairs | append: '[[CFEND]]' | remove: '[[CFI]][[CFEND]]' | remove: '[[CFEND]]' -%}
+{%- if cf_pairs != blank -%}
+  {%- assign cf_arr = cf_pairs | split: '[[CFI]]' -%}
   {%- if part == 'json' -%}
-    {%- for it in cf_items -%}
-      {%- assign cf_q = it.q | default: it.question | strip_html | strip -%}
-      {%- assign cf_a = it.a | default: it.answer | replace: '</li>', '</li> ' | replace: '</p>', '</p> ' | strip_html | strip | replace: '  ', ' ' -%}
-      {%- if cf_q == blank or cf_a == blank -%}{%- continue -%}{%- endif -%}
+    {%- for cf_pair in cf_arr -%}
+      {%- assign cf_qa = cf_pair | split: '[[CFQ]]' -%}
+      {%- assign cf_q = cf_qa.first | strip_html | replace: '&#39;', "'" | replace: '&#x27;', "'" | replace: '&quot;', '"' | replace: '&nbsp;', ' ' | replace: '&lt;', '<' | replace: '&gt;', '>' | replace: '&amp;', '&' | strip -%}
+      {%- assign cf_a = cf_qa.last | replace: '<ul>', ' <ul>' | replace: '</li>', '</li> ' | replace: '</p>', '</p> ' | strip_html | replace: '&#39;', "'" | replace: '&#x27;', "'" | replace: '&quot;', '"' | replace: '&nbsp;', ' ' | replace: '&lt;', '<' | replace: '&gt;', '>' | replace: '&amp;', '&' | strip | replace: '  ', ' ' -%}
       { "@type": "Question", "name": {{ cf_q | json }}, "acceptedAnswer": { "@type": "Answer", "text": {{ cf_a | json }} } }{%- unless forloop.last -%},{%- endunless %}
     {%- endfor -%}
   {%- else -%}
-    <div class="gem-tab cht-faq cht-faq--metafield">
+    <div class="gem-tab cht-faq cht-faq--para cht-faq--metafield">
       <h2>Frequently Asked Questions about {{ collection.title }}</h2>
-      {%- for it in cf_items -%}
-        {%- assign cf_q = it.q | default: it.question | strip -%}
-        {%- assign cf_a = it.a | default: it.answer | strip -%}
-        {%- if cf_q == blank or cf_a == blank -%}{%- continue -%}{%- endif -%}
+      {%- for cf_pair in cf_arr -%}
+        {%- assign cf_qa = cf_pair | split: '[[CFQ]]' -%}
+        {%- assign cf_q = cf_qa.first | strip -%}
+        {%- assign cf_a = cf_qa.last | strip -%}
         <div class="cht-faq__item"><h3 class="cht-faq__q">{{ cf_q }}</h3> <div class="cht-faq__a">{% if cf_a contains '<p' or cf_a contains '<ul' %}{{ cf_a }}{% else %}<p>{{ cf_a }}</p>{% endif %}</div></div>
       {%- endfor -%}
+      {{ cf_tail }}
     </div>
   {%- endif -%}
 {%- endif -%}

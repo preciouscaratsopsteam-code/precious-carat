@@ -1210,10 +1210,31 @@
   {%- capture acc_4 -%}{%- if is_overview -%}{%- render 'cht-co-belongs-here', gem_handle: gem_handle -%}{%- elsif is_planet == false -%}{%- render 'cht-pricing', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
   {%- capture acc_5 -%}{%- if is_overview -%}{%- render 'cht-co-what-it-is-not', gem_handle: gem_handle -%}{%- elsif is_planet == false -%}{%- render 'cht-buyer-awareness', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
   {%- capture acc_6 -%}{%- if is_overview -%}{%- render 'cht-co-our-promise', gem_handle: gem_handle -%}{%- elsif is_planet == false -%}{%- render 'cht-care', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
-  {%- comment -%} FAQ: the custom.faq JSON metafield when filled (snippets/collection-faq.liquid), else the hard-coded cht-faq set — SEO brief C2 {%- endcomment -%}
+  {%- comment -%}
+    FAQ, first source that has questions wins (SEO brief C2; fixed 19 Dec 2026):
+      1. the collection's FAQ field in admin (custom.faq, rich text or JSON) — snippets/collection-faq.liquid
+      2. the FAQ written for this handle in snippets/cht-faq.liquid
+      3. the same snippet's FAQ for the base gem (emerald-6-ratti -> emerald), so a
+         weight / origin / jewellery sub-collection never shows an empty FAQ
+    A filled field that yields no question (wrong format) no longer blanks the panel: it falls through to 2 and 3.
+  {%- endcomment -%}
   {%- assign faq_from_metafield = false -%}
-  {%- if collection.metafields.custom.faq.value.size > 0 -%}{%- assign faq_from_metafield = true -%}{%- endif -%}
-  {%- capture acc_7 -%}{%- if faq_from_metafield -%}{%- render 'collection-faq', collection: collection, part: 'html' -%}{%- elsif is_overview == false and is_planet == false -%}{%- render 'cht-faq', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
+  {%- assign faq_gem = gem_handle -%}
+  {%- capture acc_7 -%}{%- render 'collection-faq', collection: collection, part: 'html' -%}{%- endcapture -%}
+  {%- assign acc_7 = acc_7 | strip -%}
+  {%- if acc_7 != blank -%}
+    {%- assign faq_from_metafield = true -%}
+  {%- elsif is_overview == false and is_planet == false -%}
+    {%- capture faq_probe -%}{%- render 'cht-faq', gem_handle: faq_gem, part: 'json' -%}{%- endcapture -%}
+    {%- assign faq_probe = faq_probe | strip -%}
+    {%- if faq_probe == blank -%}
+      {%- capture faq_base -%}{%- render 'gem-guide-map', part: 'base', gem_handle: gem_handle -%}{%- endcapture -%}
+      {%- assign faq_base = faq_base | strip -%}
+      {%- comment -%} Only when the handle really names that gem (yellow-topaz must not borrow the blue-topaz FAQ) {%- endcomment -%}
+      {%- if faq_base != blank and faq_base != gem_handle and gem_handle contains faq_base -%}{%- assign faq_gem = faq_base -%}{%- endif -%}
+    {%- endif -%}
+    {%- capture acc_7 -%}{%- render 'cht-faq', gem_handle: faq_gem -%}{%- endcapture -%}
+  {%- endif -%}
   {%- assign acc_1 = acc_1 | strip -%}{%- assign acc_2 = acc_2 | strip -%}{%- assign acc_3 = acc_3 | strip -%}{%- assign acc_4 = acc_4 | strip -%}
   {%- assign acc_5 = acc_5 | strip -%}{%- assign acc_6 = acc_6 | strip -%}{%- assign acc_7 = acc_7 | strip -%}
   {%- if is_overview -%}
@@ -1365,11 +1386,12 @@
 
 {%- comment -%}
   FAQPage JSON-LD for gem collections: the same question/answer pairs the FAQ
-  accordion shows (snippets/cht-faq.liquid, part 'json'). Overview and planet
-  collections have no FAQ block, so they emit nothing here.
+  accordion shows, from the same source (the custom.faq field, else
+  snippets/cht-faq.liquid, part 'json'). Collections without questions emit
+  nothing here.
 {%- endcomment -%}
 {%- if acc_7 != blank -%}
-  {%- capture faq_json -%}{%- if faq_from_metafield -%}{%- render 'collection-faq', collection: collection, part: 'json' -%}{%- else -%}{%- render 'cht-faq', gem_handle: gem_handle, part: 'json' -%}{%- endif -%}{%- endcapture -%}
+  {%- capture faq_json -%}{%- if faq_from_metafield -%}{%- render 'collection-faq', collection: collection, part: 'json' -%}{%- else -%}{%- render 'cht-faq', gem_handle: faq_gem, part: 'json' -%}{%- endif -%}{%- endcapture -%}
   {%- assign faq_json = faq_json | strip -%}
   {%- if faq_json != blank -%}
   <script type="application/ld+json">
@@ -1817,6 +1839,8 @@
   function formatFaq(panel) {
     var candidates = panel.querySelectorAll('li, p');
     candidates.forEach(function (el) {
+      // structured items (h3 question + answer) are already final; only loose "Question? Answer" lines become rows
+      if (el.closest && el.closest('.cht-faq__item')) return;
       var raw = el.textContent.replace(/\s+/g, ' ').trim();
       var qIdx = raw.indexOf('?');
       if (qIdx === -1) return;
