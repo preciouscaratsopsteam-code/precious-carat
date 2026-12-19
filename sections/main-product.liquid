@@ -232,9 +232,10 @@ body{padding-bottom:var(--pdp-sticky-h)}
 .pdp .shopify-payment-button__button--unbranded{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:15px 18px;font-family:var(--pdp-accent);font-size:12px;font-weight:500;letter-spacing:.15em;text-transform:uppercase;border-radius:var(--pdp-r);background:var(--pdp-ivory);color:var(--pdp-ink);transition:background .18s;cursor:pointer;text-align:center;line-height:1.4}
 .pdp .shopify-payment-button__button--unbranded:hover{background:var(--pdp-ivory-2)}
 .pdp .pdp-soldout-note{display:block;margin-top:var(--pdp-s1);font-size:12.5px;color:var(--pdp-charcoal-2)}
-.pdp .pdp-dispatch{margin-top:var(--pdp-s5);font-size:12.5px;color:var(--pdp-charcoal-2);display:flex;align-items:center;gap:var(--pdp-s1)}
-.pdp-dispatch svg{flex:0 0 auto}
-.pdp-dispatch b{color:var(--pdp-ink);font-weight:500}
+.pdp .pdp-dispatch{margin-top:var(--pdp-s4);display:grid;gap:6px}
+.pdp .pdp-dispatch__row{margin:0;font-size:13.5px;line-height:1.45;color:var(--pdp-charcoal);display:flex;align-items:flex-start;gap:var(--pdp-s1)}
+.pdp-dispatch svg{flex:0 0 auto;margin-top:1px;color:var(--pdp-gold)}
+.pdp-dispatch b,.pdp-dispatch strong{color:var(--pdp-ink);font-weight:600}
 .pdp-assure{list-style:none;margin:var(--pdp-s4) 0 0;padding:var(--pdp-s3);background:var(--pdp-ivory);border-radius:var(--pdp-r);display:grid;gap:var(--pdp-s1)}
 .pdp-assure li{font-size:12.5px;color:var(--pdp-charcoal);display:flex;gap:var(--pdp-s1);align-items:center;margin:0}
 .pdp-assure svg{color:var(--pdp-gold);flex:0 0 auto}
@@ -833,12 +834,45 @@ body{padding-bottom:var(--pdp-sticky-h)}
             {%- endif -%}
           </div>
 
-          <!-- Dispatch info -->
+          <!-- Dispatch + delivery -->
           {%- if is_purchasable -%}
-            <p class="pdp-dispatch">
-              <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="7.4" stroke="currentColor" stroke-width="1.2"/><path d="M9 4.6V9l3 1.8" stroke="currentColor" stroke-width="1.2"/></svg>
-              <span>Estimated dispatch date: <b id="dispatch-date-{{ section.id }}">&mdash;</b></span>
-            </p>
+            {%- comment -%}
+              The dispatch date is printed by Liquid so it is never blank, then the script right
+              below recomputes it on the visitor's own clock (page HTML can be served from cache).
+              updateDispatchDate() moves it for customisation / certificates.
+              Rule: today + 1 day; a date that lands on a Sunday moves to Monday (no Sunday dispatch).
+            {%- endcomment -%}
+            {%- assign dispatch_ts = 'now' | date: '%s' | plus: 86400 -%}
+            {%- assign dispatch_dow = dispatch_ts | date: '%w' -%}
+            {%- if dispatch_dow == '0' -%}{%- assign dispatch_ts = dispatch_ts | plus: 86400 -%}{%- endif -%}
+            <div class="pdp-dispatch">
+              <p class="pdp-dispatch__row">
+                <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="7.4" stroke="currentColor" stroke-width="1.2"/><path d="M9 4.6V9l3 1.8" stroke="currentColor" stroke-width="1.2"/></svg>
+                <span>Estimated dispatch: <b id="dispatch-date-{{ section.id }}">{{ dispatch_ts | date: '%a, %-d %b' }}</b></span>
+              </p>
+              {%- if section.settings.delivery_text != blank -%}
+                <p class="pdp-dispatch__row">
+                  <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M1.5 4.2h9v8h-9zM10.5 7h3.1l2.9 2.7v2.5h-6z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="5.2" cy="13.1" r="1.5" fill="currentColor"/><circle cx="13" cy="13.1" r="1.5" fill="currentColor"/></svg>
+                  <span>{{ section.settings.delivery_text }}</span>
+                </p>
+              {%- endif -%}
+            </div>
+            <script>
+              // Dispatch date text: today + N days; a date that lands on a Sunday moves to Monday.
+              window.PCDispatch = {
+                text: function(days) {
+                  var d = new Date();
+                  d.setDate(d.getDate() + days);
+                  if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+                  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ', ' + d.getDate() + ' ' +
+                    ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
+                }
+              };
+              (function() {
+                var el = document.getElementById('dispatch-date-{{ section.id }}');
+                if (el) el.textContent = window.PCDispatch.text(1);
+              })();
+            </script>
           {%- endif -%}
 
           <!-- Assurance -->
@@ -1865,6 +1899,7 @@ body{padding-bottom:var(--pdp-sticky-h)}
   //   Any customisation       -> T + 4
   //   Any gold customisation  -> T + 5
   //   Certificate selected    -> adds the certificate's stated extra days
+  //   A date that lands on a Sunday -> the Monday after (no Sunday dispatch; window.PCDispatch)
   function getCertExtraDays() {
     const sel = document.getElementById('CertificationField-{{ section.id }}');
     if (!sel || sel.selectedIndex < 0) return 0;
@@ -1884,9 +1919,7 @@ body{padding-bottom:var(--pdp-sticky-h)}
     }
 
     const totalDays = baseDays + getCertExtraDays();
-    const d = new Date();
-    d.setDate(d.getDate() + totalDays);
-    el.textContent = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    el.textContent = window.PCDispatch.text(totalDays);
   }
 
   document.addEventListener('DOMContentLoaded', updateDispatchDate);
@@ -3412,6 +3445,13 @@ body{padding-bottom:var(--pdp-sticky-h)}
       "id": "fee_product",
       "label": "Customization fee product",
       "info": "Hidden Rs. 10 product used to charge making/certification fees at checkout. It is added to the cart automatically at the right quantity. Until this is set, fees are display-only and NOT charged."
+    },
+    {
+      "type": "inline_richtext",
+      "id": "delivery_text",
+      "label": "Delivery estimate line",
+      "info": "Shown under the estimated dispatch date on products that can be bought. Leave empty to hide the line.",
+      "default": "Delivery across India in <strong>4–7 days</strong> after dispatch"
     }
   ],
   "blocks": [

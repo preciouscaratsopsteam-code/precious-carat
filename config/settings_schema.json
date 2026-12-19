@@ -139,8 +139,14 @@
         "id": "cart_type",
         "label": "Cart type",
         "options": [
-          { "value": "page", "label": "Page" },
-          { "value": "drawer", "label": "Drawer" }
+          {
+            "value": "page",
+            "label": "Page"
+          },
+          {
+            "value": "drawer",
+            "label": "Drawer"
+          }
         ],
         "default": "page"
       },
@@ -512,6 +518,51 @@
         "type": "checkbox",
         "id": "enableIntlFlow",
         "label": "Enable International Flow"
+      }
+    ]
+  },
+  {
+    "name": "Google Customer Reviews",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Shows the floating Google Customer Reviews badge with your Google seller rating on every page. The merchant ID comes from Google Merchant Center > Customer reviews > Badge integration. Until you have a seller rating, Google shows no rating on the badge."
+      },
+      {
+        "type": "checkbox",
+        "id": "gcr_badge_enable",
+        "label": "Show Google Customer Reviews badge",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "gcr_merchant_id",
+        "label": "Google Merchant Center ID",
+        "default": "5640613818"
+      },
+      {
+        "type": "select",
+        "id": "gcr_badge_position",
+        "label": "Badge position",
+        "default": "LEFT_BOTTOM",
+        "options": [
+          {
+            "value": "LEFT_BOTTOM",
+            "label": "Bottom left"
+          },
+          {
+            "value": "RIGHT_BOTTOM",
+            "label": "Bottom right"
+          }
+        ],
+        "info": "The WhatsApp button sits bottom right, so bottom left keeps them apart."
+      },
+      {
+        "type": "text",
+        "id": "gcr_region",
+        "label": "Rating region",
+        "default": "IN",
+        "info": "Two-letter country code of the rating to show (IN = India). Leave blank to use the location of each shopper."
       }
     ]
   }

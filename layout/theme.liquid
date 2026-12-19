@@ -12,6 +12,7 @@
       <meta name="business-profile-verification" content="iwQlWd5tYScSwEep5UoQxqMD8cfBwa3R5ECJhgh7wy4">
       <meta http-equiv="X-UA-Compatible" content="IE=edge">
       <meta name="viewport" content="width=device-width,initial-scale=1">
+      <meta name="business-profile-verification" content="iwQlWd5tYScSwEep5UoQxqMD8cfBwa3R5ECJhgh7wy4">
       <meta name="theme-color" content="{{ settings.color_primary }}">
       {%- comment -%} Shopify's canonical_url already drops ?filter.* and ?sort_by (brief A2); paginated pages keep their own canonical (?page=N) on the owner's decision, 5 Oct 2026. {%- endcomment -%}
       {%- liquid
@@ -191,6 +192,7 @@
 
       {% render 'quick-view-modal' %}
       {%- render 'whatsapp-fab' -%}
+      {%- render 'google-customer-reviews-badge' -%}
 
       <!-- Global Video Popup for Product Cards -->
       <div class="video-popup-overlay" id="card-video-popup-overlay" onclick="closeCardVideoPopup()" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:10000;align-items:center;justify-content:center;">

@@ -1,0 +1,28 @@
+{%- comment -%}
+  Google Customer Reviews store badge (Merchant Center > Customer reviews >
+  Set up integration > Badge integration). A floating badge with the store's
+  Google seller rating, rendered site-wide from layout/theme.liquid.
+  Controlled in Theme settings > Google Customer Reviews.
+  Product pages have a full-width sticky buy bar, so the badge is lifted above it there.
+{%- endcomment -%}
+{%- assign _gcr_id = settings.gcr_merchant_id | strip | plus: 0 -%}
+{%- if settings.gcr_badge_enable and _gcr_id > 0 -%}
+  {%- assign _gcr_region = settings.gcr_region | strip | upcase -%}
+  <script id="merchantWidgetScript" src="https://www.gstatic.com/shopping/merchant/merchantwidget.js" defer></script>
+  <script>
+    document.getElementById('merchantWidgetScript').addEventListener('load', function () {
+      if (!window.merchantwidget) return;
+      window.merchantwidget.start({
+        merchant_id: {{ _gcr_id }},
+        position: {{ settings.gcr_badge_position | default: 'LEFT_BOTTOM' | json }}
+        {%- if _gcr_region != blank -%},
+        region: {{ _gcr_region | json }}
+        {%- endif -%}
+        {%- if template.name == 'product' -%},
+        bottomMargin: 88,
+        mobileBottomMargin: 136
+        {%- endif %}
+      });
+    });
+  </script>
+{%- endif -%}
