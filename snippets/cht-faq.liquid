@@ -9,13 +9,6 @@
   Data format (inside the capture): one item per line, "Question::Answer",
   items separated by "||". Answers may contain inline HTML.
 
-  Where it shows: a collection page uses its FAQ field in admin first
-  (custom.faq, snippets/collection-faq.liquid) and this snippet only when that
-  field is empty. A sub-collection whose handle is not listed below inherits its
-  base gem's FAQ when the handle contains the gem's key (emerald-6-ratti ->
-  emerald; see sections/main-collection.liquid); list a handle here only when
-  it does not (australian-opal, khooni-neelam, may-birthstones).
-
   Usage:
     {%- render 'cht-faq', gem_handle: gem_handle -%}                -> collection accordion HTML
     {%- render 'cht-faq', gem_handle: gem_handle, part: 'guide' -%} -> gem-guide page HTML (question headings)
@@ -52,7 +45,7 @@ Can Blue Sapphire be worn during Sadhe Saati?::Yes — but only when Saturn is f
 Is a flawless Blue Sapphire always better?::No. Natural Blue Sapphires typically contain inclusions. A stone with balanced colour, fine natural silk, and structural stability is far more valuable than one that looks unnaturally perfect. Perfection in a sapphire is often a reason to look closer, not pay more.||
 How is Neelam different from other Saturn stones?::Blue Sapphire (Neelam) is the primary gemstone of Saturn and the strongest among Shani ratnas. It works directly on Saturn's energy in the chart — unlike substitute stones, which work more gently. This is why expert consultation before wearing is essential.
     {%- endcapture -%}
-  {%- when 'opal', 'australian-opal', 'fire-opal' -%}
+  {%- when 'opal' -%}
     {%- capture faq_items -%}
 Do Opals change colour or fade?::Natural Opals have stable play-of-colour. Australian Opals rarely fade under normal conditions. Ethiopian Opals may turn temporarily cloudy with water exposure due to their hydrophane nature — this is usually temporary, not permanent damage.||
 Are your Opals treated or coated?::No. Every Opal we carry is 100% natural, untreated, and uncoated.||
@@ -75,7 +68,7 @@ Can Ruby be worn daily?::Yes. At Mohs 9, Ruby is highly durable for daily wear w
 Which metal pairs best?::Gold, traditionally. Panchdhatu or Copper-alloy when advised astrologically.||
 Does Ruby lose colour over time?::No. Natural Ruby retains its colour permanently. Fading is almost always a sign of glass filling or poor treatment — not the stone itself.
     {%- endcapture -%}
-  {%- when 'yellow-sapphire', 'yellow-sapphire-5-ratti', 'yellow-sapphire-7-ratti', 'yellow-sapphire-3-carat', 'yellow-sapphire-5-carat', 'ceylon-yellow-sapphire', 'ceylon-yellow-sapphire-5-carat' -%}
+  {%- when 'yellow-sapphire', 'pukhraj-ratna' ,  'yellow-sapphire-5-ratti', 'yellow-sapphire-7-ratti', 'yellow-sapphire-3-carat', 'yellow-sapphire-5-carat', 'ceylon-yellow-sapphire', 'ceylon-yellow-sapphire-5-carat' -%}
     {%- capture faq_items -%}
 Why do some Yellow Sapphires lose colour?::Usually due to unstable natural colour centres or irradiation treatment that fades over time. Always ask specifically for colour-stability assurance — it is non-negotiable for astrological use.||
 Are your Yellow Sapphires treated?::We carry only natural Yellow Sapphires that are either untreated or heat-treated, with full disclosure on every certification. No diffusion-treated or glass-filled stones, ever.||
@@ -200,7 +193,7 @@ Can Citrine be used for meditation or energy work?::Yes. It is widely used in co
 How do I verify a genuine Citrine?::Request a natural Citrine confirmation with clear treatment disclosure from a credible independent lab. Any reputable seller should provide this readily.||
 Why is some Citrine very cheap?::Pale or low-grade colour, poor cut, or dyed quartz and imitation material. Quality Citrine with genuine warmth and transparency is not difficult to find — but it does require knowing what to look for and insisting on honest disclosure.
     {%- endcapture -%}
-  {%- when 'turquoise', 'irani-turquoise' -%}
+  {%- when 'turquoise' -%}
     {%- assign faq_style = 'para' -%}
     {%- capture faq_items -%}
 What makes Turquoise different from other gemstones in this collection?::Turquoise is a porous, organic-feeling stone with a sensitivity to moisture, oils, and chemicals that crystalline gems do not share. This makes it more care-intensive, but also gives it a warmth and character that polished stones often lack.||
@@ -256,7 +249,7 @@ Can it replace Yellow or Blue Sapphire?::No. It is not a substitute — it is ch
 What treatment should be avoided?::Diffusion treatment must be strictly avoided.||
 Should it be certified?::Always — certification is essential.
     {%- endcapture -%}
-  {%- when 'purple-sapphire', 'khooni-neelam' -%}
+  {%- when 'purple-sapphire' -%}
     {%- assign faq_style = 'para' -%}
     {%- capture faq_items -%}
 Is Purple Sapphire the same as Blue Sapphire or Ruby?::No. It is a natural variety of corundum with a colour balance between blue and red.||
