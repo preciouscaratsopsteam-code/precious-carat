@@ -827,7 +827,7 @@ body{padding-bottom:var(--pdp-sticky-h)}
                       {%- comment -%} data-gokwik-processed: GoKwik's snippet skips buttons that carry it, so its Buy-now flow (which sends only the form's variant, never the fee line) does not hijack this click; the theme adds stone + fee and then opens the GoKwik checkout on the full cart. {%- endcomment -%}
                       <button type="submit" name="checkout" data-buy-now data-gokwik-processed="true" class="shopify-payment-button__button shopify-payment-button__button--unbranded">Buy it now</button>
                     </div>
-                    <a href="#customise" class="pdp-btn pdp-btn--line" id="pdp-customize-cta" onclick="CustomizeApp.open(event)">Customize</a>
+                    <a href="#customise" class="pdp-btn pdp-btn--line" id="pdp-customize-cta" onclick="CustomizeApp.open(event)">Set in a Ring/Pendant</a>
                   </div>
                 </div>
               {%- endform -%}
@@ -3292,7 +3292,7 @@ body{padding-bottom:var(--pdp-sticky-h)}
       const infoBar = document.getElementById('customize-info-bar');
       if (infoBar) infoBar.style.display = 'none';
       const cta = document.getElementById('pdp-customize-cta');
-      if (cta) cta.textContent = 'Customize';
+      if (cta) cta.textContent = 'Set in a Ring/Pendant';
 
       // Clear hidden form properties
       document.querySelectorAll('form[action^="/cart/add"]').forEach(form => {
