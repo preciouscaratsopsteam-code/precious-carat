@@ -890,44 +890,6 @@
     },
     "testimonials": {
       "type": "testimonials",
-      "blocks": {
-        "r1": {
-          "type": "review",
-          "settings": {
-            "author_name": "Isha Kochar",
-            "date": "4 weeks ago",
-            "rating": "5",
-            "review_title": "",
-            "text": "I recently bought this Gemstone Opal from Mr. Prashal Goyal ji. I cannot stress enough how satisfied I am with this beautiful purchase. I have also been provided with a certificate of its authenticity. Definitely recommend to anyone who is looking for purchase of real and authentic gemstones. Don't look anywhere else.",
-            "asset_image": "review_isha_image.png"
-          }
-        },
-        "r2": {
-          "type": "review",
-          "settings": {
-            "author_name": "Himani Chhabra",
-            "date": "4 weeks ago",
-            "rating": "5",
-            "review_title": "",
-            "text": "Great one stop shop for all your needs. Amazing designs and genuine work."
-          }
-        },
-        "r3": {
-          "type": "review",
-          "settings": {
-            "author_name": "Ishika Bhardwaj",
-            "date": "4 weeks ago",
-            "rating": "5",
-            "review_title": "",
-            "text": "The gemstone quality and service here were truly amazing ."
-          }
-        }
-      },
-      "block_order": [
-        "r1",
-        "r2",
-        "r3"
-      ],
       "settings": {
         "heading": "OUR CUSTOMERS LOVE US"
       }

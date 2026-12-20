@@ -10,6 +10,8 @@
     {%- endif -%}
   </div>
 
+  {%- comment -%} No review blocks = header only (reviews now come from Judge.me) {%- endcomment -%}
+  {%- if section.blocks.size > 0 -%}
   <div
     class="testimonials__body"
     id="testimonials-section-{{ section.id }}"
@@ -75,6 +77,7 @@
       {%- endfor -%}
     </div>
   </div>
+  {%- endif -%}
 </section>
 
 <script>
