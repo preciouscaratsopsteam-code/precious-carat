@@ -18,7 +18,9 @@
             "asset_name": "banner-navratna.jpg",
             "subtitle": "PRECIOUS CARATS",
             "heading": "A Home for True Gems & Honest Belief",
-            "description": "Astrology without mis-selling. Beauty without exaggeration."
+            "description": "Astrology without mis-selling. Beauty without exaggeration.",
+            "button_text": "",
+            "button_url": ""
           }
         },
         "slide_3": {
@@ -111,7 +113,9 @@
         "badge_5",
         "badge_6"
       ],
-      "settings": {}
+      "settings": {
+        "hide_on_product": true
+      }
     },
     "navratna": {
       "type": "gemstone-collection",
@@ -213,7 +217,10 @@
         "heading": "NAVRATNA",
         "subheading": "Sacred nine gemstones for harmony, prosperity, and balance in life.",
         "alternate_bg": false,
-        "button_text": "VIEW ALL"
+        "show_arrows": false,
+        "button_text": "VIEW ALL",
+        "button_url": "",
+        "mobile_items_limit": 0
       }
     },
     "certification": {
@@ -252,7 +259,8 @@
       ],
       "settings": {
         "heading": "Our gems are certified by 12 world-class labs",
-        "button_text": "VIEW ALL"
+        "button_text": "VIEW ALL",
+        "button_url": ""
       }
     },
     "gems-purpose": {
@@ -263,7 +271,8 @@
           "settings": {
             "label": "Career",
             "icon": "career",
-            "url": "/collections/blue-sapphire"
+            "url": "/collections/blue-sapphire",
+            "is_active": false
           }
         },
         "p_3": {
@@ -271,7 +280,8 @@
           "settings": {
             "label": "Wealth",
             "icon": "wealth",
-            "url": "/collections/emerald"
+            "url": "/collections/emerald",
+            "is_active": false
           }
         },
         "p_4": {
@@ -279,7 +289,8 @@
           "settings": {
             "label": "Education",
             "icon": "education",
-            "url": "/collections/yellow-sapphire"
+            "url": "/collections/yellow-sapphire",
+            "is_active": false
           }
         },
         "p_5": {
@@ -287,7 +298,8 @@
           "settings": {
             "label": "Relationship",
             "icon": "relationship",
-            "url": "/collections/white-sapphire"
+            "url": "/collections/white-sapphire",
+            "is_active": false
           }
         },
         "p_6": {
@@ -295,7 +307,8 @@
           "settings": {
             "label": "Peace",
             "icon": "peace",
-            "url": "/collections/pearl"
+            "url": "/collections/pearl",
+            "is_active": false
           }
         }
       },
@@ -309,6 +322,21 @@
       "settings": {
         "heading": "GEMS BY PURPOSE",
         "subheading": "Find your gemstone based on your life goals"
+      }
+    },
+    "brand_story": {
+      "type": "brand-story",
+      "settings": {
+        "heading": "The Journey of a Gem —Rough To Ring",
+        "text": "<p>From careful selection and expert cutting to treatment disclosure, certification, photography and final quality checks—discover the journey every gemstone takes before it reaches you.</p>",
+        "button_url": "",
+        "asset_name": "brand-story-poster.jpg",
+        "video_url": "https://vimeo.com/1212368648/3facd48c1b?share=copy&fl=sv&fe=ci",
+        "caption": "",
+        "video_name": "Rough to ring: how a Precious Carats gemstone is chosen, cut and certified",
+        "video_description": "One Sri Lankan sapphire from rough to finished ring: cutting, daylight photography, lab certification and the checks that reject most stones.",
+        "video_upload_date": "",
+        "video_duration": ""
       }
     },
     "upratnas": {
@@ -458,24 +486,6 @@
             "url": "/collections/sphatik-rock-crystal"
           }
         },
-        "up_27": {
-          "type": "gemstone",
-          "settings": {
-            "name": "Purple Sapphire",
-            "asset_name": "purple.png",
-            "placeholder_color": "#7b2d8b",
-            "url": "/collections/khooni-neelam"
-          }
-        },
-        "up_28": {
-          "type": "gemstone",
-          "settings": {
-            "name": "Opal",
-            "asset_name": "opal.png",
-            "placeholder_color": "#e8d5c4",
-            "url": "/collections/opal"
-          }
-        },
         "up_23": {
           "type": "gemstone",
           "settings": {
@@ -492,6 +502,24 @@
             "asset_name": "tiger-eye.png",
             "placeholder_color": "#b7770d",
             "url": "/collections/tiger-eye"
+          }
+        },
+        "up_27": {
+          "type": "gemstone",
+          "settings": {
+            "name": "Purple Sapphire",
+            "asset_name": "purple.png",
+            "placeholder_color": "#7b2d8b",
+            "url": "/collections/khooni-neelam"
+          }
+        },
+        "up_28": {
+          "type": "gemstone",
+          "settings": {
+            "name": "Opal",
+            "asset_name": "opal.png",
+            "placeholder_color": "#e8d5c4",
+            "url": "/collections/opal"
           }
         }
       },
@@ -537,12 +565,14 @@
         "products_count": 10,
         "random_order": true,
         "random_pool": 24,
+        "per_type_limit": 4,
         "view_all_text": "VIEW ALL",
         "view_all_url": "/collections/crush-worthy-delights",
         "show_promo": true,
         "asset_name": "elegance.jpeg",
         "promo_title": "Beautiful gems. Easy on the pocket. Hard to resist.",
-        "promo_subtitle": " "
+        "promo_subtitle": "",
+        "bg_color": "#ffffff"
       }
     },
     "sacred": {
@@ -553,6 +583,7 @@
           "settings": {
             "asset_name": "sacred-ess-ruby.jpg",
             "stone_asset_name": "nav-ruby.png",
+            "placeholder_color": "#e74c3c",
             "title": "RUBY",
             "origins": "Burma, Africa, Mozambique",
             "treatment": "Untreated, No artificial colours and treatment",
@@ -564,6 +595,7 @@
           "settings": {
             "asset_name": "sacred-ess-emerald.jpg",
             "stone_asset_name": "nav-emerald.png",
+            "placeholder_color": "#e74c3c",
             "title": "EMERALD",
             "origins": "Zambia, Brazil, Columbia",
             "treatment": "Minor oil, No artificial resin",
@@ -575,6 +607,7 @@
           "settings": {
             "asset_name": "sacred-ess-yellow-sapphire.jpg",
             "stone_asset_name": "nav-yellow-sapphire.png",
+            "placeholder_color": "#e74c3c",
             "title": "YELLOW SAPPHIRE",
             "origins": "Sri Lanka, Burma",
             "treatment": "No glass filling, No artificial treatment",
@@ -586,6 +619,7 @@
           "settings": {
             "asset_name": "sacred-ess-bluesapphire.jpg",
             "stone_asset_name": "nav-blue-sapphire.png",
+            "placeholder_color": "#e74c3c",
             "title": "BLUE SAPPHIRE",
             "origins": "Sri Lanka, Burma, Madagascar",
             "treatment": "No glass filling, No diffusion",
@@ -597,6 +631,7 @@
           "settings": {
             "asset_name": "white_sapphire_modal.jpeg",
             "stone_asset_name": "nav-white-sapphire.png",
+            "placeholder_color": "#e74c3c",
             "title": "WHITE SAPPHIRE",
             "origins": "Sri Lanka, Burma",
             "treatment": "Unheated, Natural white sapphire",
@@ -608,6 +643,7 @@
           "settings": {
             "asset_name": "sacred-ess-pearl.jpg",
             "stone_asset_name": "nav-pearl.png",
+            "placeholder_color": "#e74c3c",
             "title": "PEARL",
             "origins": "South Sea, Basra, Freshwater",
             "treatment": "Natural, No coating, No artificial lustre",
@@ -619,6 +655,7 @@
           "settings": {
             "asset_name": "sacred-ess-red-coral.jpg",
             "stone_asset_name": "nav-red-coral.png",
+            "placeholder_color": "#e74c3c",
             "title": "CORAL",
             "origins": "Italian, Japanese",
             "treatment": "Natural, No dye, No polymer filling",
@@ -630,6 +667,7 @@
           "settings": {
             "asset_name": "sacred-ess-hessonite.jpg",
             "stone_asset_name": "nav-hessonite.png",
+            "placeholder_color": "#e74c3c",
             "title": "HESSONITE",
             "origins": "Sri Lanka, Africa",
             "treatment": "Untreated, Natural Gomed",
@@ -641,6 +679,7 @@
           "settings": {
             "asset_name": "sacred-ess-cats-eye.jpg",
             "stone_asset_name": "nav-catseye.png",
+            "placeholder_color": "#e74c3c",
             "title": "CAT'S EYE",
             "origins": "Sri Lanka, India",
             "treatment": "Untreated, Natural Lehsunia",
@@ -652,6 +691,7 @@
           "settings": {
             "asset_name": "opal_modal.jpeg",
             "stone_asset_name": "opal.png",
+            "placeholder_color": "#e74c3c",
             "title": "OPAL",
             "origins": "Australia, Ethiopia",
             "treatment": "Natural, No smoke treatment, No sugar treatment",
@@ -688,6 +728,7 @@
             "title": "SURYA",
             "subtitle": "Ruby, Spinel, Garnet",
             "description": "Authority, Recognition, Vitality, Self esteem",
+            "icon_image": "",
             "url": "/collections/surya"
           }
         },
@@ -697,6 +738,7 @@
             "title": "CHANDRA",
             "subtitle": "Pearl, Moon stone",
             "description": "Mind, Emotions, Feelings, Mother, Peace, Intuition, Comfort",
+            "icon_image": "",
             "url": "/collections/chandra"
           }
         },
@@ -706,6 +748,7 @@
             "title": "MANGAL",
             "subtitle": "Red coral, white coral",
             "description": "Courage, Energy, Action, Strength, Protection, Passion, Discipline, Drive",
+            "icon_image": "",
             "url": "/collections/mangal"
           }
         },
@@ -715,6 +758,7 @@
             "title": "BUDH",
             "subtitle": "Emerald, Peridot",
             "description": "Intelligence, Communication, Business, Learning, Clarity, Calm mind, Social charm",
+            "icon_image": "",
             "url": "/collections/budh"
           }
         },
@@ -724,6 +768,7 @@
             "title": "GURU",
             "subtitle": "Yellow Sapphire, Citrine",
             "description": "Wisdom, Growth, Fortune, Marriage, Morality, Stability, Divine Blessings 'guru kripa'",
+            "icon_image": "",
             "url": "/collections/guru"
           }
         },
@@ -733,6 +778,7 @@
             "title": "SHUKRA",
             "subtitle": "White sapphire, Opal, Turquoise",
             "description": "Love, Beauty, Luxury, Harmony, Pleasure, Creativity, Charm",
+            "icon_image": "",
             "url": "/collections/shukra"
           }
         },
@@ -742,6 +788,7 @@
             "title": "SHANI",
             "subtitle": "Blue sapphire, iolite, amethyst",
             "description": "Justice, Discipline, Stability, Karma, Patience, Integrity, Endurance, Structure",
+            "icon_image": "",
             "url": "/collections/shani"
           }
         },
@@ -751,6 +798,7 @@
             "title": "RAHU",
             "subtitle": "Hessonite Garnet (Gomedhak)",
             "description": "Ambition, Obsession, Innovation, Illusion, Sudden rise, Foreign links, Shadows",
+            "icon_image": "",
             "url": "/collections/rahu"
           }
         },
@@ -760,6 +808,7 @@
             "title": "KETU",
             "subtitle": "Cat's eye chrysoberyl",
             "description": "Detachment, Spirituality, Intuition, Moksha, Mysticism, Closure, Insight",
+            "icon_image": "",
             "url": "/collections/ketu"
           }
         }
@@ -832,7 +881,7 @@
           "settings": {
             "title": "BROWSE COLLECTION",
             "description": "Find your perfect gemstone by gem type or planet type.",
-            "svg_code": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5'><circle cx='11' cy='11' r='8'/><path d='M21 21l-4.35-4.35'/></svg>"
+            "svg_code": "<svg viewbox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><circle cx=\"11\" cy=\"11\" r=\"8\"></circle><path d=\"M21 21l-4.35-4.35\"></path></svg>"
           }
         },
         "step_2": {
@@ -840,7 +889,7 @@
           "settings": {
             "title": "CHOOSE A DESIGN",
             "description": "Select from over 100 designs available in our design bank.",
-            "svg_code": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5'><path d='M12 2L2 7l10 5 10-5-10-5z'/><path d='M2 17l10 5 10-5'/><path d='M2 12l10 5 10-5'/></svg>"
+            "svg_code": "<svg viewbox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M12 2L2 7l10 5 10-5-10-5z\"></path><path d=\"M2 17l10 5 10-5\"></path><path d=\"M2 12l10 5 10-5\"></path></svg>"
           }
         },
         "step_3": {
@@ -848,7 +897,7 @@
           "settings": {
             "title": "CONSULT CONCIERGE",
             "description": "Get personalised options, perspective, help, and information from our experts.",
-            "svg_code": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg>"
+            "svg_code": "<svg viewbox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"></path></svg>"
           }
         },
         "step_4": {
@@ -856,7 +905,7 @@
           "settings": {
             "title": "CHECKOUT",
             "description": "Choose from various convenient payment options, including UPI, card, and EMI/COD.",
-            "svg_code": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5'><rect x='1' y='4' width='22' height='16' rx='2'/><path d='M1 10h22'/></svg>"
+            "svg_code": "<svg viewbox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><rect x=\"1\" y=\"4\" width=\"22\" height=\"16\" rx=\"2\"></rect><path d=\"M1 10h22\"></path></svg>"
           }
         },
         "step_5": {
@@ -864,7 +913,7 @@
           "settings": {
             "title": "RECEIVE GEMSTONE",
             "description": "Insured delivery available at over 19,000 PIN codes across India and worldwide.",
-            "svg_code": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5'><rect x='1' y='3' width='15' height='13'/><polygon points='16 8 20 8 23 11 23 16 16 16 16 8'/><circle cx='5.5' cy='18.5' r='2.5'/><circle cx='18.5' cy='18.5' r='2.5'/></svg>"
+            "svg_code": "<svg viewbox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"><rect x=\"1\" y=\"3\" width=\"15\" height=\"13\"></rect><polygon points=\"16 8 20 8 23 11 23 16 16 16 16 8\"></polygon><circle cx=\"5.5\" cy=\"18.5\" r=\"2.5\"></circle><circle cx=\"18.5\" cy=\"18.5\" r=\"2.5\"></circle></svg>"
           }
         }
       },
@@ -877,31 +926,71 @@
       ],
       "settings": {
         "heading": "Easy Buying Process",
-        "bg_color": "#DCCFB4"
+        "bg_color": "#dccfb4"
       }
     },
     "transform_energy": {
       "type": "transform-energy",
       "settings": {
         "heading": "Learn How Gems Transform Energy",
+        "blog": "",
         "post_limit": 3,
-        "button_text": "VIEW ALL"
+        "button_text": "VIEW ALL",
+        "button_link": ""
       }
     },
     "testimonials": {
       "type": "testimonials",
       "settings": {
-        "heading": "OUR CUSTOMERS LOVE US"
+        "heading": "OUR CUSTOMERS LOVE US",
+        "google_reviews_url": "https://share.google/3SZT9963DJTVHrnJv",
+        "google_place_id": "",
+        "google_places_api_key": ""
       }
     },
-    "brand_story": {
-      "type": "brand-story",
-      "settings": {
-        "heading": "The Journey of a Gem —Rough To Ring",
-        "asset_name": "brand-story-poster.jpg",
-        "video_url": "https://vimeo.com/1212368648/3facd48c1b?share=copy&fl=sv&fe=ci",
-        "caption": ""
-      }
+    "1797770048e67e5879": {
+      "type": "apps",
+      "blocks": {
+        "judge_me_reviews_cards_carousel_pp7eJM": {
+          "type": "shopify://apps/judge-me-reviews/blocks/cards_carousel/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
+          "settings": {
+            "show_sample_reviews": true,
+            "reviews_selection": "all",
+            "products": [],
+            "filter_pinned": false,
+            "filter_featured": false,
+            "filter_custom_tags": "",
+            "star_rating": "all",
+            "show_review_media": true,
+            "display_order": "media_first",
+            "no_image_fallback": "review_text_only",
+            "max_reviews": 20,
+            "review_length": "medium",
+            "text_size": "medium",
+            "image_ratio": "1",
+            "reviews_shown": 4,
+            "show_reviewer_name": true,
+            "show_product_name": true,
+            "hide_arrows_mobile": true,
+            "arrows_position": "sides",
+            "max_width": 1100,
+            "corner_styling": "soft",
+            "header_text_color": "#000000",
+            "text_color": "#000000",
+            "card_color": "#F9F9F9",
+            "stars_color": "",
+            "arrows_color": "#000000",
+            "transition_speed": 5,
+            "header_text": "Customers are saying",
+            "show_average_rating": true,
+            "rating_display": "default"
+          }
+        }
+      },
+      "block_order": [
+        "judge_me_reviews_cards_carousel_pp7eJM"
+      ],
+      "settings": {}
     }
   },
   "order": [
@@ -918,6 +1007,7 @@
     "everybody",
     "buying",
     "transform_energy",
-    "testimonials"
+    "testimonials",
+    "1797770048e67e5879"
   ]
 }
