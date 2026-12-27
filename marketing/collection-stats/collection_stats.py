@@ -17,7 +17,7 @@ This repository and its Actions logs are public: the script prints catalogue tot
 """
 import argparse, datetime, json, math, os, sys, time, urllib.error, urllib.parse, urllib.request
 
-API_VERSION = "2025-07"
+API_VERSION = "2026-10"   # an older version does not list every collection (8 of 177 were missing on 2025-07)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RATTI_IN_CARATS = 0.90          # 1 ratti = 0.90 carat, so ratti = carats / 0.90
 MIN_FOR_PERCENTILES = 8
@@ -268,7 +268,12 @@ def load_store(only):
     products = {}
     for n in pages(PRODUCTS_Q, ["products"], {}, 60):
         products[n["id"]] = node_to_product(n)
-    collections = [c for c in pages(COLLECTIONS_Q, ["collections"], {}, 100) if not only or c["handle"] in only]
+    every = list(pages(COLLECTIONS_Q, ["collections"], {}, 100))
+    total = gql("{ collectionsCount{ count } }")["collectionsCount"]["count"]
+    print("Collections: the store has %d, this run read %d" % (total, len(every)))
+    if len(every) < total:
+        print("::warning::%d collections were not listed by the API and get no numbers" % (total - len(every)))
+    collections = [c for c in every if not only or c["handle"] in only]
     for c in collections:
         c["members"] = [products[n["id"]] for n in pages(MEMBERS_Q, ["collection", "products"], {"id": c["id"]}, 250)
                         if n["id"] in products]

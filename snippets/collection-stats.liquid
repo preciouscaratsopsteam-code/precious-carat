@@ -52,11 +52,18 @@
       {%- assign pcs_unit = pcs_hp | last -%}
       {%- assign pcs_ni = pcs_hp.size | minus: 2 -%}
       {%- assign pcs_n = pcs_hp[pcs_ni] | times: 1 -%}
-      {%- if pcs_n > 0 -%}
-        {%- if pcs_unit == 'ratti' -%}
-          {%- capture pcs_about %} of about {{ pcs_n }} ratti ({{ pcs_n | times: 0.9 | round: 1 }} carats){% endcapture -%}
-        {%- elsif pcs_unit == 'carat' -%}
-          {%- capture pcs_about %} of about {{ pcs_n }} carat{% if pcs_n != 1 %}s{% endif %} ({{ pcs_n | divided_by: 0.9 | round: 1 }} ratti){% endcapture -%}
+      {%- if pcs_n > 0 and pcs.weight_min_ct and pcs.weight_max_ct -%}
+        {%- comment -%} Said only when the stones really are of that weight: a weight page whose rule lets other weights in gets the plain range {%- endcomment -%}
+        {%- assign pcs_mid = pcs_n | times: 1.0 -%}
+        {%- if pcs_unit == 'ratti' -%}{%- assign pcs_mid = pcs_n | times: 0.9 -%}{%- endif -%}
+        {%- assign pcs_w_lo = pcs_mid | minus: 1.1 -%}
+        {%- assign pcs_w_hi = pcs_mid | plus: 1.1 -%}
+        {%- if pcs.weight_min_ct >= pcs_w_lo and pcs.weight_max_ct <= pcs_w_hi -%}
+          {%- if pcs_unit == 'ratti' -%}
+            {%- capture pcs_about %} of about {{ pcs_n }} ratti ({{ pcs_n | times: 0.9 | round: 1 }} carats){% endcapture -%}
+          {%- elsif pcs_unit == 'carat' -%}
+            {%- capture pcs_about %} of about {{ pcs_n }} carat{% if pcs_n != 1 %}s{% endif %} ({{ pcs_n | divided_by: 0.9 | round: 1 }} ratti){% endcapture -%}
+          {%- endif -%}
         {%- endif -%}
       {%- endif -%}
     {%- endif -%}
@@ -108,7 +115,7 @@
         {%- endfor -%}
       </tbody>
     </table>
-    <p class="pc-price-table__note">From the {{ pcs_d.stock_count }} certified stone{% if pcs_stock != 1 %}s{% endif %} in stock on {{ pcs_d.updated | escape }}{% if pcs_d.pct_unheated != blank %}; {{ pcs_d.pct_unheated }}% are unheated{% endif %}. 1 ratti = 0.90 carat.</p>
+    <p class="pc-price-table__note">From the {{ pcs_d.stock_count }} certified stone{% if pcs_stock != 1 %}s{% endif %} in stock on {{ pcs_d.updated | escape }}{% if pcs.pct_unheated and pcs.pct_unheated > 0 %}; {{ pcs_d.pct_unheated }}% are unheated and untreated{% endif %}. 1 ratti = 0.90 carat.</p>
   {%- endif -%}
 
 {%- when 'tokens' -%}
