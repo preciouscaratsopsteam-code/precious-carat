@@ -2,8 +2,16 @@
   "sections": {
     "main": {
       "type": "main-article",
-      "settings": {}
+      "settings": {
+        "byline_source": "expert",
+        "expert_name": "Prashal Goyal",
+        "expert_title": "Graduate Gemologist",
+        "expert_linkedin": "https://www.linkedin.com/in/prashal-goyal-b53a4a4/",
+        "expert_role": "reviewed"
+      }
     }
   },
-  "order": ["main"]
+  "order": [
+    "main"
+  ]
 }

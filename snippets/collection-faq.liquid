@@ -110,6 +110,30 @@
 {%- endif -%}
 
 {%- assign cf_pairs = cf_pairs | append: '[[CFEND]]' | remove: '[[CFI]][[CFEND]]' | remove: '[[CFEND]]' -%}
+{%- comment -%}
+  Live numbers: tokens such as {{stock_count}} or {{price_min_ratti}} in a question or an answer
+  become the collection's pc_data.stats values (snippets/collection-stats.liquid). A sentence whose
+  token has no value is left out, and a question left without an answer is not shown.
+{%- endcomment -%}
+{%- assign cf_braces = '{' | append: '{' -%}
+{%- if cf_pairs contains cf_braces -%}
+  {%- assign cf_arr0 = cf_pairs | split: '[[CFI]]' -%}
+  {%- assign cf_pairs = '' -%}
+  {%- for cf_pair in cf_arr0 -%}
+    {%- assign cf_qa = cf_pair | split: '[[CFQ]]' -%}
+    {%- capture cf_q -%}{%- render 'collection-stats', part: 'tokens', collection: collection, text: cf_qa.first -%}{%- endcapture -%}
+    {%- capture cf_a -%}{%- render 'collection-stats', part: 'tokens', collection: collection, text: cf_qa.last -%}{%- endcapture -%}
+    {%- assign cf_q = cf_q | strip -%}
+    {%- assign cf_a = cf_a | strip -%}
+    {%- assign cf_a_text = cf_a | strip_html | strip -%}
+    {%- if cf_q == blank or cf_a_text == blank -%}{%- continue -%}{%- endif -%}
+    {%- if cf_pairs != '' -%}{%- assign cf_pairs = cf_pairs | append: '[[CFI]]' -%}{%- endif -%}
+    {%- assign cf_pairs = cf_pairs | append: cf_q | append: '[[CFQ]]' | append: cf_a -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- if cf_tail contains cf_braces -%}
+  {%- capture cf_tail -%}{%- render 'collection-stats', part: 'tokens', collection: collection, text: cf_tail -%}{%- endcapture -%}
+{%- endif -%}
 {%- if cf_pairs != blank -%}
   {%- assign cf_arr = cf_pairs | split: '[[CFI]]' -%}
   {%- if part == 'json' -%}

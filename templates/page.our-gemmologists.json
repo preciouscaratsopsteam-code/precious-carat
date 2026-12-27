@@ -2,8 +2,30 @@
   "sections": {
     "main": {
       "type": "main-gemmologists",
+      "blocks": {
+        "prashal-goyal": {
+          "type": "author",
+          "settings": {
+            "name": "Prashal Goyal",
+            "job_title": "Graduate Gemologist",
+            "credential": "Graduate Gemologist",
+            "recognized_by": "GIA, IGI",
+            "credential_bodies": "Gemological Institute of America (GIA) | https://www.gia.edu\nInternational Gemological Institute (IGI) | https://www.igi.org",
+            "alumni_of": "University of Delhi",
+            "knows_about": "Gemology, Coloured gemstones, Gemstone certification, Sapphire, Ruby, Emerald",
+            "summary": "Graduate Gemologist (GIA, IGI) in the gemstone and diamond jewellery trade since 2008.",
+            "bio": "<p>Prashal Goyal is a Graduate Gemologist, trained at GIA and IGI, and has worked in the gemstone and diamond jewellery trade since 2008. He checks the stones we list and reviews our gemstone guides, so what you read matches what the lab report says. He studied economics at Delhi University and is based in Delhi.</p>",
+            "linkedin": "https://www.linkedin.com/in/prashal-goyal-b53a4a4/"
+          }
+        }
+      },
+      "block_order": [
+        "prashal-goyal"
+      ],
       "settings": {}
     }
   },
-  "order": ["main"]
+  "order": [
+    "main"
+  ]
 }

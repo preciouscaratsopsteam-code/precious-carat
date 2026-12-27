@@ -29,7 +29,7 @@
             {%- endif -%}
             <div class="gemmo__body">
               <h2 class="gemmo__name">{{ block.settings.name }}</h2>
-              <p class="gemmo__role">{{ block.settings.job_title | default: 'Gemmologist' }}{% if block.settings.credential != blank %} · {{ block.settings.credential }}{% endif %}{% if block.settings.recognized_by != blank %} ({{ block.settings.recognized_by }}){% endif %}</p>
+              <p class="gemmo__role">{{ block.settings.job_title | default: 'Gemmologist' }}{% if block.settings.credential != blank and block.settings.credential != block.settings.job_title %} · {{ block.settings.credential }}{% endif %}{% if block.settings.recognized_by != blank %} ({{ block.settings.recognized_by }}){% endif %}</p>
               {%- if block.settings.bio != blank -%}<div class="gemmo__bio">{{ block.settings.bio }}</div>{%- endif -%}
               <p class="gemmo__links">
                 {%- if block.settings.linkedin != blank -%}<a href="{{ block.settings.linkedin }}" target="_blank" rel="noopener me">LinkedIn</a>{%- endif -%}
@@ -45,7 +45,16 @@
   </div>
 </section>
 
-{%- if section.blocks.size > 0 -%}
+{%- comment -%}
+  Schema (SEO note 9 Dec 2026, job 3): a ProfilePage whose mainEntity is the gemmologist when the
+  page has one profile; with several, the Person nodes sit side by side. Each Person's @id is
+  <page url>#<name-handle>, the same @id the article schema uses for its author.
+{%- endcomment -%}
+{%- assign gm_count = 0 -%}
+{%- for block in section.blocks -%}
+  {%- if block.type == 'author' and block.settings.name != blank -%}{%- assign gm_count = gm_count | plus: 1 -%}{%- endif -%}
+{%- endfor -%}
+{%- if gm_count > 0 -%}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -59,33 +68,60 @@
     }
     {%- for block in section.blocks -%}
       {%- if block.type != 'author' or block.settings.name == blank -%}{%- continue -%}{%- endif -%}
-      {%- assign gm_handle = block.settings.name | handleize -%},
+      {%- assign gm_handle = block.settings.name | handleize -%}
+      {%- assign gm_desc = block.settings.summary | default: block.settings.bio | strip_html | strip -%}
+      {%- assign gm_bodies = block.settings.credential_bodies | newline_to_br | split: '<br />' -%}
+      {%- assign gm_topics = block.settings.knows_about | split: ',' -%},
+    {%- if gm_count == 1 %}
+    {
+      "@type": "ProfilePage",
+      "@id": "{{ shop.url }}{{ page.url }}",
+      "url": "{{ shop.url }}{{ page.url }}",
+      "mainEntity":
+    {%- endif %}
     {
       "@type": "Person",
       "@id": "{{ shop.url }}{{ page.url }}#{{ gm_handle }}",
       "name": {{ block.settings.name | json }},
-      "url": "{{ shop.url }}{{ page.url }}#{{ gm_handle }}",
+      "url": "{{ shop.url }}{{ page.url }}{% if gm_count > 1 %}#{{ gm_handle }}{% endif %}",
       "jobTitle": {{ block.settings.job_title | default: 'Gemmologist' | json }},
-      "worksFor": { "@type": "Organization", "@id": "{{ shop.url }}/#organization", "name": {{ gm_brand | json }} }
+      "worksFor": { "@type": "Organization", "@id": "{{ shop.url }}/#organization", "name": {{ gm_brand | json }}, "url": {{ shop.url | json }} }
       {%- if block.settings.photo != blank %},
       "image": {{ block.settings.photo | image_url: width: 640 | prepend: 'https:' | replace: 'https:https:', 'https:' | json }}
       {%- endif %}
-      {%- if block.settings.bio != blank %},
-      "description": {{ block.settings.bio | strip_html | strip | json }}
+      {%- if gm_desc != blank %},
+      "description": {{ gm_desc | json }}
       {%- endif %}
       {%- if block.settings.credential != blank %},
-      "hasCredential": {
-        "@type": "EducationalOccupationalCredential",
-        "credentialCategory": {{ block.settings.credential | json }}
-        {%- if block.settings.recognized_by != blank %},
-        "recognizedBy": { "@type": "Organization", "name": {{ block.settings.recognized_by | json }} }
+      "hasCredential": [
+        {%- assign gm_first = true -%}
+        {%- for gm_body in gm_bodies -%}
+          {%- assign gm_bp = gm_body | strip_newlines | split: '|' -%}
+          {%- assign gm_bn = gm_bp[0] | strip -%}
+          {%- assign gm_bu = gm_bp[1] | strip -%}
+          {%- if gm_bn == blank -%}{%- continue -%}{%- endif -%}
+          {%- unless gm_first -%},{%- endunless -%}
+          {%- assign gm_first = false %}
+        { "@type": "EducationalOccupationalCredential", "credentialCategory": "certificate", "name": {{ block.settings.credential | json }}, "recognizedBy": { "@type": "Organization", "name": {{ gm_bn | json }}{% if gm_bu != blank %}, "url": {{ gm_bu | json }}{% endif %} } }
+        {%- endfor -%}
+        {%- if gm_first %}
+        { "@type": "EducationalOccupationalCredential", "credentialCategory": "certificate", "name": {{ block.settings.credential | json }}{% if block.settings.recognized_by != blank %}, "recognizedBy": { "@type": "Organization", "name": {{ block.settings.recognized_by | json }} }{% endif %} }
         {%- endif %}
-      }
+      ]
+      {%- endif %}
+      {%- if block.settings.alumni_of != blank %},
+      "alumniOf": { "@type": "CollegeOrUniversity", "name": {{ block.settings.alumni_of | json }} }
+      {%- endif %}
+      {%- if gm_topics.size > 0 %},
+      "knowsAbout": [{% for gm_topic in gm_topics %}{{ gm_topic | strip | json }}{% unless forloop.last %}, {% endunless %}{% endfor %}]
       {%- endif %}
       {%- if block.settings.linkedin != blank %},
       "sameAs": [{{ block.settings.linkedin | json }}]
       {%- endif %}
     }
+    {%- if gm_count == 1 %}
+    }
+    {%- endif %}
     {%- endfor -%}
   ]
 }
@@ -122,8 +158,12 @@
       "settings": [
         { "type": "text", "id": "name", "label": "Name", "info": "Must match the author name on the blog posts." },
         { "type": "text", "id": "job_title", "label": "Job title", "default": "Gemmologist" },
-        { "type": "text", "id": "credential", "label": "Credential", "info": "e.g. Graduate Gemologist diploma" },
-        { "type": "text", "id": "recognized_by", "label": "Awarding body", "info": "e.g. GIA / IGI / GII" },
+        { "type": "text", "id": "credential", "label": "Credential", "info": "e.g. Graduate Gemologist" },
+        { "type": "text", "id": "recognized_by", "label": "Awarding body, as shown on the page", "info": "e.g. GIA, IGI" },
+        { "type": "textarea", "id": "credential_bodies", "label": "Awarding bodies for search engines", "info": "One per line: full name | website. e.g. Gemological Institute of America (GIA) | https://www.gia.edu" },
+        { "type": "text", "id": "alumni_of", "label": "University" },
+        { "type": "text", "id": "knows_about", "label": "Knows about", "info": "Comma separated, e.g. Gemology, Sapphire, Ruby" },
+        { "type": "textarea", "id": "summary", "label": "One-line description for search engines", "info": "The bio is used when this is empty." },
         { "type": "richtext", "id": "bio", "label": "Short bio" },
         { "type": "image_picker", "id": "photo", "label": "Photo" },
         { "type": "url", "id": "linkedin", "label": "LinkedIn profile URL" },

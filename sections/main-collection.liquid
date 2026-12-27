@@ -83,6 +83,9 @@
 {%- assign copy_tagline = copy_tagline | strip -%}
 {%- capture copy_description -%}{%- render 'collection-copy', part: 'description' -%}{%- endcapture -%}
 {%- assign copy_description = copy_description | strip -%}
+{%- comment -%} Live numbers (pc_data.stats, written nightly — snippets/collection-stats.liquid): the writer's tokens in the copy become today's figures {%- endcomment -%}
+{%- capture copy_description -%}{%- render 'collection-stats', part: 'tokens', collection: collection, text: copy_description -%}{%- endcapture -%}
+{%- assign copy_description = copy_description | strip -%}
 {%- assign copy_paragraphs = copy_description | split: '||' -%}
 {%- capture copy_hindi -%}{%- render 'collection-copy', part: 'hindi' -%}{%- endcapture -%}
 {%- assign copy_hindi = copy_hindi | strip -%}
@@ -135,6 +138,32 @@
 {%- for h in _overview_handles -%}
   {%- if collection.handle == h -%}{%- assign is_overview = true -%}{%- break -%}{%- endif -%}
 {%- endfor -%}
+
+{%- comment -%}
+  Child pages (SEO note 9 Dec 2026, job 2): an origin, variety or weight page whose parent is a
+  stone page (Burma Ruby, Zambian Emerald, Ruby 5 Ratti, Khooni Neelam…) shows only its own text.
+  The parent's poem and guide tabs (About, Who should wear, Benefits, Pricing & origins, Buyer
+  awareness, Care) stay on the parent and are linked from here, so the same text is not repeated
+  on 30+ pages. A parent that is a hub (Navratna, Sapphire, Birthstones…) does not make a child.
+  Section setting "Child pages show only their own text" switches this off.
+{%- endcomment -%}
+{%- assign is_child = false -%}
+{%- assign _child_parent = '' -%}
+{%- if crumb_parent_url contains '/collections/' -%}{%- assign _child_parent = _crumb_parent_handle | default: '' | strip -%}{%- endif -%}
+{%- comment -%} A page that carries another stone's copy under its own name (khooni-neelam → purple sapphire) is a stone page, not a child {%- endcomment -%}
+{%- if section.settings.child_own_text and is_overview == false and is_planet == false and _child_parent != '' and gem_handle == collection.handle -%}
+  {%- assign _hub_parents = ',navratna,upratnas,sacred-essentials,sapphire,birthstones,gemstones-by-colour,gemstones-by-purpose,astrology-gemstones,all-gemstones,' -%}
+  {%- assign _cph = ',' | append: _child_parent | append: ',' -%}
+  {%- unless _hub_parents contains _cph -%}{%- assign is_child = true -%}{%- endunless -%}
+{%- endif -%}
+
+{%- comment -%} pcs_on: this collection has numbers no older than a week. plp_desc: the admin description with its tokens filled in. {%- endcomment -%}
+{%- capture pcs_on -%}{%- render 'collection-stats', part: 'ok', collection: collection -%}{%- endcapture -%}
+{%- assign pcs_on = pcs_on | strip -%}
+{%- capture plp_desc -%}{%- render 'collection-stats', part: 'tokens', collection: collection, text: collection.description -%}{%- endcapture -%}
+{%- assign plp_desc = plp_desc | strip -%}
+{%- comment -%} A child page whose description is still the parent's poem ("Welcome to the World of Ruby…", copied when the page was made) has no text of its own yet {%- endcomment -%}
+{%- if is_child and plp_desc contains 'Welcome to the World of' -%}{%- assign plp_desc = '' -%}{%- endif -%}
 
 {%- comment -%} Active filter count for the mobile button badge {%- endcomment -%}
 {%- assign plp_active = 0 -%}
@@ -257,6 +286,11 @@
 .plp-eyebrow{font-family:var(--plp-accent);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--plp-gold-deep);display:flex;gap:10px;align-items:center}
 .plp-eyebrow::before{content:"";width:18px;height:1px;background:var(--plp-gold);flex:0 0 auto}
 .plp-hero h1{font-size:34px;line-height:1;margin:0}
+/* live line from pc_data.stats (snippets/collection-stats.liquid) */
+.plp .pc-live{font-size:14px;line-height:1.55;color:var(--plp-ink);margin:2px 0 0}
+.plp .pc-live__date{color:var(--plp-charcoal-2);white-space:nowrap}
+.plp .pc-price-table__note{font-size:12.5px;color:var(--plp-charcoal-2);margin-top:8px}
+.plp-edi p:empty,.plp-acc p:empty{display:none}
 @media (min-width:900px){.plp-hero h1{font-size:42px}}
 .plp-hero h1 .plp-hero__alias{font-style:italic;font-weight:400;font-size:.5em;color:var(--plp-gold-deep);white-space:nowrap}
 .plp-hero__desc{font-size:13.5px;line-height:1.55;color:var(--plp-charcoal);max-width:58ch}
@@ -727,23 +761,28 @@
           {%- if crumb_parent_title == '' and copy_planet == blank -%}Precious Carats{%- endif -%}
         </p>
         <h1>{{ collection.title }}{% if alt_name != blank and alt_name != collection.title %} <span class="plp-hero__alias">{{ alt_name }}</span>{% endif %}</h1>
+        {%- comment -%} Live line from pc_data.stats; left out on a filtered view, where the numbers would describe more than the grid shows {%- endcomment -%}
+        {%- if pcs_on == '1' and plp_active == 0 -%}{%- render 'collection-stats', part: 'line', collection: collection -%}{%- endif -%}
         <p class="plp-hero__desc">
           {%- if is_planet -%}
             Gemstones aligned with {{ collection.title }} — certified natural, with full treatment disclosure.
-          {%- elsif collection.description != blank -%}
+          {%- elsif plp_desc != blank -%}
             {%- comment -%} SEO brief C2: the admin description is the short intro above the grid {%- endcomment -%}
             {%- comment -%} keep the editorial lead only: the "Product Details →" spec list that follows is already covered by the trust pills {%- endcomment -%}
-            {%- assign _hd = collection.description | strip_html | replace: '&nbsp;', ' ' | split: 'Product Details' | first | replace: '→', ' ' | replace: '  ', ' ' | strip -%}
+            {%- assign _hd = plp_desc | strip_html | replace: '&nbsp;', ' ' | split: 'Product Details' | first | replace: '→', ' ' | replace: '  ', ' ' | strip -%}
             {{ _hd | truncatewords: 60 }}
           {%- elsif is_overview -%}
             {{ intro_line | default: copy_tagline }}
+          {%- elsif pcs_on == '1' and plp_active == 0 -%}
+            {%- comment -%} the live line above already gives the count {%- endcomment -%}
+            Certified natural, every treatment disclosed. Shop by the weight your astrologer prescribed, your budget or origin.
           {%- else -%}
             {{ plp_count }} certified natural gemstone{% if plp_count != 1 %}s{% endif %}, every treatment disclosed. Shop by the weight your astrologer prescribed, your budget or origin.
           {%- endif -%}
         </p>
         <div class="plp-hero__links">
           <a class="plp-goldlink" href="#about">About {{ copy_welcome | default: collection.title }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          {%- if is_planet == false and is_overview == false -%}
+          {%- if is_planet == false and is_overview == false and is_child == false -%}
             <a class="plp-goldlink" href="#acc-awareness" data-plp-open-acc="awareness">How to choose<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           {%- endif -%}
         </div>
@@ -1204,12 +1243,12 @@
   </div>
 
   <!-- ═══════════ EDITORIAL, BELOW THE LISTINGS ═══════════ -->
-  {%- capture acc_1 -%}{%- if is_overview -%}{%- render 'cht-about', gem_handle: gem_handle -%}{%- elsif is_planet == false -%}{%- render 'cht-about', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
-  {%- capture acc_2 -%}{%- if is_overview -%}{%- render 'cht-co-who-for', gem_handle: gem_handle -%}{%- elsif is_planet == false -%}{%- render 'cht-who-wear', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
-  {%- capture acc_3 -%}{%- if is_overview -%}{%- render 'cht-co-why-exists', gem_handle: gem_handle -%}{%- elsif is_planet == false -%}{%- render 'cht-benefits', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
-  {%- capture acc_4 -%}{%- if is_overview -%}{%- render 'cht-co-belongs-here', gem_handle: gem_handle -%}{%- elsif is_planet == false -%}{%- render 'cht-pricing', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
-  {%- capture acc_5 -%}{%- if is_overview -%}{%- render 'cht-co-what-it-is-not', gem_handle: gem_handle -%}{%- elsif is_planet == false -%}{%- render 'cht-buyer-awareness', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
-  {%- capture acc_6 -%}{%- if is_overview -%}{%- render 'cht-co-our-promise', gem_handle: gem_handle -%}{%- elsif is_planet == false -%}{%- render 'cht-care', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
+  {%- capture acc_1 -%}{%- if is_overview -%}{%- render 'cht-about', gem_handle: gem_handle -%}{%- elsif is_planet == false and is_child == false -%}{%- render 'cht-about', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
+  {%- capture acc_2 -%}{%- if is_overview -%}{%- render 'cht-co-who-for', gem_handle: gem_handle -%}{%- elsif is_planet == false and is_child == false -%}{%- render 'cht-who-wear', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
+  {%- capture acc_3 -%}{%- if is_overview -%}{%- render 'cht-co-why-exists', gem_handle: gem_handle -%}{%- elsif is_planet == false and is_child == false -%}{%- render 'cht-benefits', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
+  {%- capture acc_4 -%}{%- if is_overview -%}{%- render 'cht-co-belongs-here', gem_handle: gem_handle -%}{%- elsif is_planet == false and is_child == false -%}{%- render 'cht-pricing', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
+  {%- capture acc_5 -%}{%- if is_overview -%}{%- render 'cht-co-what-it-is-not', gem_handle: gem_handle -%}{%- elsif is_planet == false and is_child == false -%}{%- render 'cht-buyer-awareness', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
+  {%- capture acc_6 -%}{%- if is_overview -%}{%- render 'cht-co-our-promise', gem_handle: gem_handle -%}{%- elsif is_planet == false and is_child == false -%}{%- render 'cht-care', gem_handle: gem_handle -%}{%- endif -%}{%- endcapture -%}
   {%- comment -%}
     FAQ, first source that has questions wins (SEO brief C2; fixed 19 Dec 2026):
       1. the collection's FAQ field in admin (custom.faq, rich text or JSON) — snippets/collection-faq.liquid
@@ -1247,6 +1286,24 @@
   {%- endif -%}
   {%- assign acc_1 = acc_1 | strip -%}{%- assign acc_2 = acc_2 | strip -%}{%- assign acc_3 = acc_3 | strip -%}{%- assign acc_4 = acc_4 | strip -%}
   {%- assign acc_5 = acc_5 | strip -%}{%- assign acc_6 = acc_6 | strip -%}{%- assign acc_7 = acc_7 | strip -%}
+  {%- comment -%} The About tab falls back to the admin description: fill its tokens too {%- endcomment -%}
+  {%- capture acc_1 -%}{%- render 'collection-stats', part: 'tokens', collection: collection, text: acc_1 -%}{%- endcapture -%}
+  {%- assign acc_1 = acc_1 | strip -%}
+  {%- comment -%}
+    Pricing & origins on stone pages: our own price table (lowest, middle half, median, highest,
+    per carat and per ratti, from pc_data.stats) takes the place of the hand-typed market-rate table,
+    i.e. the first table in the tab that has a Price column. Without numbers the typed table stays.
+  {%- endcomment -%}
+  {%- if pcs_on == '1' and is_overview == false and is_planet == false and is_child == false and acc_4 contains '<table' -%}
+    {%- assign _pt_first = acc_4 | split: '<table' -%}
+    {%- assign _pt_first = _pt_first[1] | split: '</table>' | first -%}
+    {%- if _pt_first contains 'Price' -%}
+      {%- capture _pt_old -%}<table{{ _pt_first }}</table>{%- endcapture -%}
+      {%- capture _pt_new -%}{%- render 'collection-stats', part: 'table', collection: collection -%}{%- endcapture -%}
+      {%- assign _pt_new = _pt_new | strip -%}
+      {%- if _pt_new != blank -%}{%- assign acc_4 = acc_4 | replace_first: _pt_old, _pt_new -%}{%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
   {%- if is_overview -%}
     {%- assign acc_labels = 'What it is|Who is it for|Why it exists|What belongs here|What it is not|Our promise|FAQ' | split: '|' -%}
     {%- assign acc_keys = 'about|who|why|belongs|not|promise|faq' | split: '|' -%}
@@ -1262,13 +1319,25 @@
       <div class="plp-edi__lead">
         {%- if is_planet -%}
           {%- render 'planet-summary', planet_handle: collection.handle -%}
+        {%- elsif is_child -%}
+          {%- comment -%} Child page: its own text only, and a link to the parent stone for the guide {%- endcomment -%}
+          <h2>About {{ collection.title }}</h2>
+          {%- assign edi_body = collection.metafields.custom.body -%}
+          {%- if edi_body != blank -%}
+            {%- capture edi_body_html -%}{{ edi_body | metafield_tag }}{%- endcapture -%}
+            <div class="plp-edi__body">{%- render 'collection-stats', part: 'tokens', collection: collection, text: edi_body_html -%}</div>
+          {%- elsif plp_desc != blank -%}
+            <div class="plp-edi__body">{{ plp_desc | replace: '<h1', '<h2' | replace: '</h1>', '</h2>' }}</div>
+          {%- endif -%}
+          <p class="plp-edi__guide"><a class="plp-goldlink" href="{{ crumb_parent_url }}#about">{{ crumb_parent_title }}: benefits, who should wear it, pricing and care<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
         {%- else -%}
           <h2>About {{ copy_welcome | default: collection.title }}</h2>
           {%- if copy_tagline != blank -%}<p class="plp-edi__tagline">{{ copy_tagline }}</p>{%- endif -%}
           {%- comment -%} SEO brief C2: long copy from the custom.body metafield replaces the hard-coded paragraphs when it is filled {%- endcomment -%}
           {%- assign edi_body = collection.metafields.custom.body -%}
           {%- if edi_body != blank -%}
-            <div class="plp-edi__body">{{ edi_body | metafield_tag }}</div>
+            {%- capture edi_body_html -%}{{ edi_body | metafield_tag }}{%- endcapture -%}
+            <div class="plp-edi__body">{%- render 'collection-stats', part: 'tokens', collection: collection, text: edi_body_html -%}</div>
           {%- else -%}
           {%- for para in copy_paragraphs -%}
             {%- assign _p = para | strip -%}
@@ -1340,8 +1409,9 @@
 {%- endcomment -%}
 {%- if collection != blank -%}
   {%- assign cs_url = shop.url | append: collection.url -%}
-  {%- assign cs_desc = collection.description | strip_html | strip | truncate: 300 -%}
-  {%- if cs_desc == blank -%}{%- assign cs_desc = intro_line -%}{%- endif -%}
+  {%- assign cs_desc = plp_desc | strip_html | strip | truncate: 300 -%}
+  {%- comment -%} a child page without text of its own gets no description here: intro_line is its parent's poem {%- endcomment -%}
+  {%- if cs_desc == blank and is_child == false -%}{%- assign cs_desc = intro_line -%}{%- endif -%}
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -2095,6 +2165,13 @@
       "label": "Hide sold-out gems from the grid",
       "default": false,
       "info": "Off (24 Oct 2026, owner request): sold stones stay in the grid with a Sold Out badge and a faded image, so the listing matches the piece count. Turn on to drop them from listings instead (SEO brief A6 / Appendix H); a page can then come up a card short because Shopify paginates before the theme hides them."
+    },
+    {
+      "type": "checkbox",
+      "id": "child_own_text",
+      "label": "Child pages show only their own text",
+      "default": true,
+      "info": "On: an origin, variety or weight page (Burma Ruby, Ruby 5 Ratti…) leaves out the parent stone's poem and guide tabs and links to the parent instead. Its own description and FAQ still show. Off: child pages repeat the parent's text, as before 27 Dec 2026."
     },
     {
       "type": "blog",

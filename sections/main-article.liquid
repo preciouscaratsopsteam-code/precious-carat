@@ -18,11 +18,32 @@
   {%- assign a_author = a_brand -%}
   {%- assign a_author_is_org = true -%}
 {%- endif -%}
+{%- comment -%}
+  Named gemmologist (SEO note 9 Dec 2026, job 3): with "Byline shows" on "Our gemmologist",
+  every article carries the gemmologist named in the section settings, whatever the Shopify
+  author field says. The byline reads "Reviewed by" or "Written by": the section default, or per
+  article the metafield custom.byline_role ("written" / "reviewed"). The schema author is the
+  same Person either way.
+{%- endcomment -%}
+{%- assign a_is_expert = false -%}
+{%- assign a_by_label = 'By' -%}
+{%- assign a_expert_title = '' -%}
+{%- assign a_expert_name = section.settings.expert_name | strip -%}
+{%- if section.settings.byline_source == 'expert' and a_expert_name != blank -%}
+  {%- assign a_is_expert = true -%}
+  {%- assign a_author = a_expert_name -%}
+  {%- assign a_author_is_org = false -%}
+  {%- assign a_expert_title = section.settings.expert_title | strip -%}
+  {%- assign a_role = article.metafields.custom.byline_role.value | default: article.metafields.custom.byline_role | default: section.settings.expert_role | append: '' | downcase | strip -%}
+  {%- if a_role contains 'writ' -%}{%- assign a_by_label = 'Written by' -%}{%- else -%}{%- assign a_by_label = 'Reviewed by' -%}{%- endif -%}
+{%- endif -%}
 {%- comment -%} Author page (SEO brief I2 / H5): /pages/our-gemmologists#<author-handle> once that page exists {%- endcomment -%}
 {%- assign a_author_page = pages['our-gemmologists'] -%}
 {%- assign a_author_url = '' -%}
+{%- assign a_author_id = '' -%}
 {%- if a_author_is_org == false and a_author_page.handle != blank -%}
-  {%- assign a_author_url = a_author_page.url | append: '#' | append: a_author | handleize -%}
+  {%- assign a_author_id = a_author | handleize | prepend: '#' | prepend: a_author_page.url -%}
+  {%- assign a_author_url = a_author_id -%}
 {%- endif -%}
 
 <article class="article-page" id="article-{{ article.id }}">
@@ -43,7 +64,7 @@
         {%- if article.tags.size > 0 -%}
           <span class="blog-card__badge">{{ article.tags.first }}</span>
         {%- endif -%}
-        <span class="article-page__author">By {% if a_author_url != blank %}<a href="{{ a_author_url }}" rel="author">{{ a_author }}</a>{% else %}{{ a_author }}{% endif %}</span>
+        <span class="article-page__author">{{ a_by_label }} {% if a_author_url != blank %}<a href="{{ a_author_url }}" rel="author">{{ a_author }}</a>{% else %}{{ a_author }}{% endif %}{% if a_expert_title != blank %}, {{ a_expert_title }}{% endif %}</span>
         <span class="article-page__date">
           <time datetime="{{ article.published_at | date: '%Y-%m-%d' }}">{{ article.published_at | date: '%d %b %Y' }}</time> | {{ a_read }} Min Read
         </span>
@@ -301,7 +322,7 @@
       {%- if a_author_is_org %}
       "author": { "@type": "Organization", "@id": "{{ shop.url }}/#organization", "name": {{ a_brand | json }} },
       {%- else %}
-      "author": { "@type": "Person", "name": {{ a_author | json }}{% if a_author_url != blank %}, "@id": "{{ shop.url }}{{ a_author_url }}", "url": "{{ shop.url }}{{ a_author_url }}"{% endif %}, "worksFor": { "@type": "Organization", "@id": "{{ shop.url }}/#organization", "name": {{ a_brand | json }} } },
+      "author": { "@type": "Person", "name": {{ a_author | json }}{% if a_author_id != blank %}, "@id": "{{ shop.url }}{{ a_author_id }}", "url": "{{ shop.url }}{% if a_is_expert %}{{ a_author_page.url }}{% else %}{{ a_author_url }}{% endif %}"{% endif %}{% if a_expert_title != blank %}, "jobTitle": {{ a_expert_title | json }}{% endif %}{% if a_is_expert and section.settings.expert_linkedin != blank %}, "sameAs": [{{ section.settings.expert_linkedin | json }}]{% endif %}, "worksFor": { "@type": "Organization", "@id": "{{ shop.url }}/#organization", "name": {{ a_brand | json }} } },
       {%- endif %}
       "publisher": { "@type": "Organization", "@id": "{{ shop.url }}/#organization", "name": {{ a_brand | json }}, "logo": { "@type": "ImageObject", "url": {{ a_logo | json }} } },
       "isPartOf": { "@type": "Blog", "@id": {{ shop.url | append: blog.url | json }}, "name": {{ blog.title | json }} },
@@ -690,12 +711,42 @@
       "type": "select",
       "id": "byline_source",
       "label": "Byline shows",
-      "info": "Brand name until posts carry real gemmologist names. The schema author follows this: Organization for the brand, Person for a staff name.",
+      "info": "Our gemmologist: every article carries the person named below, linked to /pages/our-gemmologists. The schema author follows this: Person for a gemmologist or a staff name, Organization for the brand.",
       "options": [
+        { "value": "expert", "label": "Our gemmologist (named below)" },
         { "value": "author", "label": "Article author (Shopify staff name)" },
         { "value": "shop", "label": "Brand name (Organization)" }
       ],
-      "default": "shop"
+      "default": "expert"
+    },
+    {
+      "type": "text",
+      "id": "expert_name",
+      "label": "Gemmologist name",
+      "default": "Prashal Goyal",
+      "info": "Must match the name on the Our gemmologists page, so the byline links to the profile."
+    },
+    {
+      "type": "text",
+      "id": "expert_title",
+      "label": "Gemmologist title",
+      "default": "Graduate Gemologist"
+    },
+    {
+      "type": "url",
+      "id": "expert_linkedin",
+      "label": "Gemmologist LinkedIn URL"
+    },
+    {
+      "type": "select",
+      "id": "expert_role",
+      "label": "Byline wording",
+      "info": "For one article, set its metafield custom.byline_role to written or reviewed.",
+      "options": [
+        { "value": "reviewed", "label": "Reviewed by" },
+        { "value": "written", "label": "Written by" }
+      ],
+      "default": "reviewed"
     },
     {
       "type": "range",
