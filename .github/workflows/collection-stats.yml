@@ -1,0 +1,45 @@
+# Collection numbers: once a night, work out each collection's live figures from its in-stock
+# products (stock count, price range per carat and per ratti, weight range, labs, unheated share,
+# price percentiles) and write them to the collection metafield pc.stats. The collection page
+# prints them (snippets/collection-stats.liquid): the line under the title, the tokens in the
+# copy and the price table. marketing/collection-stats/README.md has the details.
+#
+# To switch off: disable this workflow. The theme hides the line once the numbers are more than
+# 7 days old, so a stopped job never leaves stale figures on the site.
+# This repository and these logs are public: the job prints catalogue totals only.
+name: Collection stats
+run-name: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && 'Collection stats (dry run)' || 'Collection stats' }}
+
+on:
+  schedule:
+    - cron: '30 20 * * *'   # 02:00 in India
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only print the numbers (nothing is written to the store)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: collection-stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: python3 marketing/collection-stats/test_collection_stats.py
+      - name: Work out the numbers
+        env:
+          SHOPIFY_SHOP: ${{ secrets.SHOPIFY_SHOP }}
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+            python3 marketing/collection-stats/collection_stats.py
+          else
+            python3 marketing/collection-stats/collection_stats.py --apply
+          fi

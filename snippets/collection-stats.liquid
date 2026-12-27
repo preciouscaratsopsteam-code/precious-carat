@@ -1,0 +1,155 @@
+{%- comment -%}
+  Live collection numbers from the pc.stats metafield (JSON). A nightly job writes it for
+  every collection from the in-stock products: marketing/collection-stats/collection_stats.py,
+  run by .github/workflows/collection-stats.yml. Nobody edits these figures by hand.
+
+  part: 'ok'     → 1 when there are numbers to show, nothing otherwise
+        'line'   → the sentence under the page title
+        'table'  → price table for the Pricing & origins tab (per carat and per ratti)
+        'tokens' → `text` with the writer's tokens replaced by the live values:
+                   {{stock_count}} {{price_min_ratti}} {{price_max_ratti}} {{price_min_ct}}
+                   {{price_max_ct}} {{weight_min_ct}} {{weight_max_ct}} {{weight_min_ratti}}
+                   {{weight_max_ratti}} {{labs}} {{pct_unheated}} {{price_p25_ct}}
+                   {{price_median_ct}} {{price_p75_ct}} {{price_p25_ratti}}
+                   {{price_median_ratti}} {{price_p75_ratti}} {{updated}}
+                   Prices come without the ₹ sign, so the writer types "₹{{price_min_ratti}}".
+                   A sentence whose token has no value (no stock, fewer than 8 stones for the
+                   percentiles, numbers missing or stale, a misspelt token) is left out.
+
+  Numbers count as missing when the collection has no stock or the job has not written for
+  more than 7 days, so a stopped job never leaves old figures on the page.
+
+  Usage: {%- render 'collection-stats', part: 'line', collection: collection -%}
+         {%- capture x -%}{%- render 'collection-stats', part: 'tokens', collection: collection, text: x -%}{%- endcapture -%}
+{%- endcomment -%}
+{%- liquid
+  assign pcs = collection.metafields.pc.stats.value
+  assign pcs_ok = false
+  assign pcs_stock = pcs.stock_count | default: 0 | plus: 0
+  if pcs_stock > 0 and pcs.updated != blank
+    if pcs.display
+      assign pcs_now = 'now' | date: '%s' | plus: 0
+      assign pcs_then = pcs.updated | date: '%s' | plus: 0
+      assign pcs_age = pcs_now | minus: pcs_then
+      if pcs_age < 691200
+        assign pcs_ok = true
+      endif
+    endif
+  endif
+  assign pcs_d = pcs.display
+-%}
+{%- case part -%}
+
+{%- when 'ok' -%}
+  {%- if pcs_ok -%}1{%- endif -%}
+
+{%- when 'line' -%}
+  {%- if pcs_ok -%}
+    {%- comment -%} Weight pages name their weight in both units: "-5-ratti" → about 5 ratti (4.5 carats) {%- endcomment -%}
+    {%- assign pcs_about = '' -%}
+    {%- assign pcs_hp = collection.handle | split: '-' -%}
+    {%- if pcs_hp.size >= 3 -%}
+      {%- assign pcs_unit = pcs_hp | last -%}
+      {%- assign pcs_ni = pcs_hp.size | minus: 2 -%}
+      {%- assign pcs_n = pcs_hp[pcs_ni] | times: 1 -%}
+      {%- if pcs_n > 0 -%}
+        {%- if pcs_unit == 'ratti' -%}
+          {%- capture pcs_about %} of about {{ pcs_n }} ratti ({{ pcs_n | times: 0.9 | round: 1 }} carats){% endcapture -%}
+        {%- elsif pcs_unit == 'carat' -%}
+          {%- capture pcs_about %} of about {{ pcs_n }} carat{% if pcs_n != 1 %}s{% endif %} ({{ pcs_n | divided_by: 0.9 | round: 1 }} ratti){% endcapture -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
+    <p class="pc-live" data-pc-stats-updated="{{ pcs.updated | escape }}">
+      {{- pcs_d.stock_count }} certified stone{% if pcs_stock != 1 %}s{% endif %}{{ pcs_about }} in stock
+      {%- if pcs_d.weight_min_ct != blank -%}
+        {%- if pcs.weight_min_ct == pcs.weight_max_ct -%}
+          , {{ pcs_d.weight_min_ct }} carats.
+        {%- else -%}
+          , from {{ pcs_d.weight_min_ct }} to {{ pcs_d.weight_max_ct }} carats.
+        {%- endif -%}
+      {%- else -%}.{%- endif %}
+      {% if pcs.price_min_ratti -%}
+        {%- assign pcs_lo = pcs.price_min_ratti | times: 100 -%}
+        {%- assign pcs_hi = pcs.price_max_ratti | times: 100 -%}
+        {%- render 'price-inr', amount: pcs_lo -%}
+        {%- if pcs_hi != pcs_lo %} to {% render 'price-inr', amount: pcs_hi -%}{%- endif %} per ratti.
+      {% endif -%}
+      {%- if pcs_d.labs != blank -%}Certified by {{ pcs_d.labs | escape }}. {% endif -%}
+      <span class="pc-live__date">Updated {{ pcs_d.updated | escape }}.</span>
+    </p>
+  {%- endif -%}
+
+{%- when 'table' -%}
+  {%- if pcs_ok and pcs.price_min_ct -%}
+    {%- assign pcs_rows = 'Lowest|price_min,Typical range (middle half of our stock)|range,Median|price_median,Highest|price_max' | split: ',' -%}
+    <table class="gem-table pc-price-table">
+      <thead><tr><th><strong>Our {{ collection.title | escape }} prices today</strong></th><th><strong>Per carat</strong></th><th><strong>Per ratti</strong></th></tr></thead>
+      <tbody>
+        {%- for pcs_row in pcs_rows -%}
+          {%- assign pcs_rp = pcs_row | split: '|' -%}
+          <tr><td><strong>{{ pcs_rp[0] }}</strong></td>
+          {%- for pcs_u in (1..2) -%}
+            {%- if pcs_u == 1 -%}{%- assign pcs_sfx = '_ct' -%}{%- else -%}{%- assign pcs_sfx = '_ratti' -%}{%- endif -%}
+            <td>
+              {%- if pcs_rp[1] == 'range' -%}
+                {%- assign pcs_k1 = 'price_p25' | append: pcs_sfx -%}{%- assign pcs_k2 = 'price_p75' | append: pcs_sfx -%}
+                {%- if pcs[pcs_k1] and pcs[pcs_k2] -%}
+                  {%- assign pcs_a1 = pcs[pcs_k1] | times: 100 -%}{%- assign pcs_a2 = pcs[pcs_k2] | times: 100 -%}
+                  {%- render 'price-inr', amount: pcs_a1 %} – {% render 'price-inr', amount: pcs_a2 -%}
+                {%- else -%}—{%- endif -%}
+              {%- else -%}
+                {%- assign pcs_k1 = pcs_rp[1] | append: pcs_sfx -%}
+                {%- if pcs[pcs_k1] -%}{%- assign pcs_a1 = pcs[pcs_k1] | times: 100 -%}{%- render 'price-inr', amount: pcs_a1 -%}{%- else -%}—{%- endif -%}
+              {%- endif -%}
+            </td>
+          {%- endfor -%}
+          </tr>
+        {%- endfor -%}
+      </tbody>
+    </table>
+    <p class="pc-price-table__note">From the {{ pcs_d.stock_count }} certified stone{% if pcs_stock != 1 %}s{% endif %} in stock on {{ pcs_d.updated | escape }}{% if pcs_d.pct_unheated != blank %}; {{ pcs_d.pct_unheated }}% are unheated{% endif %}. 1 ratti = 0.90 carat.</p>
+  {%- endif -%}
+
+{%- when 'tokens' -%}
+  {%- assign pcs_open = '{' | append: '{' -%}
+  {%- assign pcs_t = text | default: '' -%}
+  {%- if pcs_t contains pcs_open -%}
+    {%- assign pcs_close = '}' | append: '}' -%}
+    {%- assign pcs_keys = 'stock_count,price_min_ratti,price_max_ratti,price_min_ct,price_max_ct,weight_min_ct,weight_max_ct,weight_min_ratti,weight_max_ratti,labs,pct_unheated,price_p25_ct,price_median_ct,price_p75_ct,price_p25_ratti,price_median_ratti,price_p75_ratti,updated' | split: ',' -%}
+    {%- for pcs_k in pcs_keys -%}
+      {%- assign pcs_v = '' -%}
+      {%- if pcs_ok -%}{%- assign pcs_v = pcs_d[pcs_k] | append: '' | escape -%}{%- endif -%}
+      {%- if pcs_v == blank -%}{%- assign pcs_v = '[[PCX]]' -%}{%- endif -%}
+      {%- assign pcs_tok1 = pcs_open | append: pcs_k | append: pcs_close -%}
+      {%- assign pcs_tok2 = pcs_open | append: ' ' | append: pcs_k | append: ' ' | append: pcs_close -%}
+      {%- assign pcs_t = pcs_t | replace: pcs_tok1, pcs_v | replace: pcs_tok2, pcs_v -%}
+    {%- endfor -%}
+    {%- comment -%} Anything still in braces is a token this snippet does not know: its sentence goes too {%- endcomment -%}
+    {%- assign pcs_t = pcs_t | replace: pcs_open, '[[PCX]]' -%}
+    {%- if pcs_t contains '[[PCX]]' -%}
+      {%- comment -%}
+        Drop each sentence that holds a token without a value. Sentences end at ". ", "? ", "! "
+        or at a block tag; an opening block tag at the start of a dropped sentence is kept so the
+        markup stays balanced.
+      {%- endcomment -%}
+      {%- assign pcs_t = pcs_t | replace: '. ', '. [[PCS]]' | replace: '? ', '? [[PCS]]' | replace: '! ', '! [[PCS]]' | replace: '</p>', '[[PCS]]</p>' | replace: '</li>', '[[PCS]]</li>' | replace: '</h', '[[PCS]]</h' | replace: '</div>', '[[PCS]]</div>' | replace: '</td>', '[[PCS]]</td>' | replace: '<br', '[[PCS]]<br' | replace: '<p', '[[PCS]]<p' | replace: '<li', '[[PCS]]<li' | replace: '<h', '[[PCS]]<h' | replace: '<div', '[[PCS]]<div' | replace: '<td', '[[PCS]]<td' -%}
+      {%- assign pcs_chunks = pcs_t | split: '[[PCS]]' -%}
+      {%- assign pcs_t = '' -%}
+      {%- for pcs_c in pcs_chunks -%}
+        {%- if pcs_c contains '[[PCX]]' -%}
+          {%- assign pcs_c1 = pcs_c | slice: 0, 1 -%}
+          {%- if pcs_c1 == '<' -%}
+            {%- assign pcs_tag = pcs_c | split: '>' | first -%}
+            {%- unless pcs_tag contains '[[PCX]]' -%}{%- assign pcs_t = pcs_t | append: pcs_tag | append: '>' -%}{%- endunless -%}
+          {%- endif -%}
+          {%- continue -%}
+        {%- endif -%}
+        {%- assign pcs_t = pcs_t | append: pcs_c -%}
+      {%- endfor -%}
+      {%- assign pcs_t = pcs_t | replace: '<p></p>', '' | replace: '<li></li>', '' -%}
+    {%- endif -%}
+  {%- endif -%}
+  {{- pcs_t -}}
+
+{%- endcase -%}

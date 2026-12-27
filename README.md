@@ -132,7 +132,7 @@ A custom Online Store 2.0 theme. No framework and no bundler: the browser loads 
 | Compare, Wishlist | `page.compare.json`, `page.wishlist.json` | main-compare, main-wishlist (both keep their list in the browser's local storage) |
 | Track your order | `page.track.json` | shipment-tracking (Shiprocket), bluedart-tracking |
 | Carat / ratti converter | `page.carat-ratti-converter.json` | carat-ratti-converter |
-| Our gemmologists | `page.our-gemmologists.json` | main-gemmologists (author profiles with Person schema) |
+| Our gemmologists | `page.our-gemmologists.json` | main-gemmologists (author profile with ProfilePage and Person schema; Journal bylines link here) |
 | Returns and exchange | `page.returns-and-exchange-policies.json` | returns-and-exchange-policies |
 | Header and footer | `header-group.json`, `footer-group.json` | announcement-bar + site-header; trust-badges + site-footer |
 | Customer account | `templates/customers/*.liquid` | login, register, account, addresses, order |
@@ -172,6 +172,8 @@ Templates that return data instead of a page:
 - **Hierarchy.** Parent and child collections come from collection metafields, with a built-in fallback ([snippets/crumb-parent.liquid](snippets/crumb-parent.liquid), [snippets/collection-children.liquid](snippets/collection-children.liquid)). The visible breadcrumb and the BreadcrumbList schema read the same source.
 - **Editorial copy** per gem lives in code, in the `cht-*` snippets (about, benefits, who should wear, pricing and origins, care, buyer awareness, FAQ) and [snippets/collection-copy.liquid](snippets/collection-copy.liquid). The same copy feeds the gem guide pages (`/pages/<gem>-gem-guide`).
 - **FAQ.** The content team fills the collection's FAQ metafield in Shopify admin; the code FAQ is the fallback.
+- **Live numbers.** A nightly job writes each collection's stock count, price and weight ranges, labs and price percentiles to the `pc.stats` metafield. The page prints them under the title, in place of the writer's tokens (`{{stock_count}}`, `{{price_min_ratti}}`…) and, on stone pages, as the price table in Pricing & origins. Details: [marketing/collection-stats/README.md](marketing/collection-stats/README.md).
+- **Child pages** (origin, variety and weight pages such as Burma Ruby or Ruby 5 Ratti) show only their own description and FAQ and link to the parent stone for the guide tabs. Section setting "Child pages show only their own text".
 - **Related posts.** Up to three Journal posts tagged with the collection's handle.
 
 ### Cart and checkout
@@ -223,6 +225,8 @@ Online Store → Themes → Customize → Theme settings. Groups: Colors, Typogr
 | Product | `custom.primary_collection`, `custom.planetary_alignment`, `custom.energisation_video` | Breadcrumb, planetary block |
 | Collection | `custom.parent_collection`, `custom.child_collections` | Hierarchy, breadcrumb, child tiles |
 | Collection | `custom.body`, `custom.faq`, `custom.canonical_url` | Long copy, FAQ, canonical |
+| Collection | `pc.stats` (JSON, written nightly by a job) | Live line under the title, tokens in the copy, price table: [marketing/collection-stats/](marketing/collection-stats/) |
+| Article | `custom.byline_role` = `written` or `reviewed` | Byline wording for one article (default in the Article section settings) |
 | Any | `seo.hidden` = 1 | Out of the sitemap and `noindex` |
 
 Definitions and value formats: [marketing/seo-brief/metafield-definitions.md](marketing/seo-brief/metafield-definitions.md). `custom.gem_type` matters most: collections, filters, the customiser and the editorial copy all key off it.
@@ -302,6 +306,7 @@ Each folder under [marketing/](marketing/) has a README written as a dated log: 
 | [seo-brief/](marketing/seo-brief/) | SEO developer brief v2: new header and footer, collection hierarchy, 70 variant collections deleted with 76 redirects, 47 collections created, structured data | Oct 2026 |
 | [schema-fixes/](marketing/schema-fixes/) | Six structured-data fixes, and a script that fills each product's `custom.video_meta` from Vimeo | Oct 2026 |
 | [seo-round2/](marketing/seo-round2/) | Second SEO round: sold gems hidden from collections, 92 articles with links repaired, alt text written to about 37,000 images, canonical consolidation | Nov 2026 |
+| [collection-stats/](marketing/collection-stats/) | Nightly job that writes each collection's live numbers (`pc.stats`) for the collection page | Dec 2026 |
 | [shopflo-removal/](marketing/shopflo-removal/) | Removal of the previous checkout (Shopflo) from the theme during the move to GoKwik | Oct 2026 |
 | [meta-capi/](marketing/meta-capi/), [openai-capi/](marketing/openai-capi/), [openai-feed/](marketing/openai-feed/), [google-feed/](marketing/google-feed/) | The jobs and feeds described above | ongoing |
 | [bing-uet-setup.md](marketing/bing-uet-setup.md) | Microsoft Ads UET tag and enhanced conversions | Sep 2026 |
@@ -368,7 +373,7 @@ Access a new team member will need, depending on the work: the GitHub repository
 | **Unused design images** | About 2,000 files in `assets/` follow older naming and are never shown by the customiser (counted 15 Nov 2026). |
 | **Flow alternatives are not weighted** | Each of `meta-capi/` and `openai-capi/` contains a Shopify Flow request body that sends the full order value. Do not switch either on next to the jobs. |
 | **OpenAI's official Shopify app** | Planned, not installed as of 8 Dec 2026. Because of GoKwik it can cover page, product and cart events only; the theme's `checkout_started` and the server `order_created` must stay. |
-| **Content still owed** | Author names and bios for the Journal, per-collection SEO descriptions, the final list of certification labs. Listed in the SEO READMEs. |
+| **Content still owed** | The gemmologist's photo for the Our gemmologists page, own text for the child collection pages (with tokens), per-collection SEO descriptions, the final list of certification labs. Listed in the SEO READMEs. |
 
 ## Glossary
 
