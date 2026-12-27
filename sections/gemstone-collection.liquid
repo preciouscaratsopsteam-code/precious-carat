@@ -48,6 +48,32 @@
                 {%- endif -%}
               </div>
               <span class="gem-item__name">{{ block.settings.name }}</span>
+              {%- liquid
+                assign hindi_name = block.settings.hindi_name
+                if hindi_name == blank
+                  case block.settings.name | downcase | strip
+                    when 'ruby'
+                      assign hindi_name = 'Manik'
+                    when 'pearl'
+                      assign hindi_name = 'Moti'
+                    when 'emerald'
+                      assign hindi_name = 'Panna'
+                    when 'cateye', "cat's eye", 'cats eye'
+                      assign hindi_name = 'Lehsunia'
+                    when 'red coral'
+                      assign hindi_name = 'Moonga'
+                    when 'blue sapphire'
+                      assign hindi_name = 'Neelam'
+                    when 'yellow sapphire'
+                      assign hindi_name = 'Pukhraj'
+                    when 'hessonite'
+                      assign hindi_name = 'Gomed'
+                    when 'white sapphire'
+                      assign hindi_name = 'Safed Pukhraj'
+                  endcase
+                endif
+              -%}
+              {%- if hindi_name != blank -%}<span class="gem-item__hindi">({{ hindi_name }})</span>{%- endif -%}
             </a>
           {%- endif -%}
         {%- endfor -%}
@@ -88,6 +114,22 @@
   }
   .gem-grid-wrapper .gem-grid {
     margin-bottom: 0;
+  }
+  /* Hindi name under the English one: same type as the name, one step lighter */
+  .gem-item__hindi {
+    display: block;
+    margin-top: -4px;
+    font-family: var(--font-accent);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-light);
+    text-align: center;
+    max-width: 90px;
+  }
+  @media screen and (max-width: 768px) {
+    .gem-item__hindi { font-size: 9px; }
   }
   
   @media screen and (max-width: 768px) {
@@ -209,6 +251,12 @@
           "id": "name",
           "label": "Gemstone name",
           "default": "Gemstone"
+        },
+        {
+          "type": "text",
+          "id": "hindi_name",
+          "label": "Hindi name",
+          "info": "Shown in brackets under the name. Leave blank to use the built-in name for the nine Navratnas."
         },
         {
           "type": "image_picker",
