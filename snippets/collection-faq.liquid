@@ -111,7 +111,7 @@
 
 {%- assign cf_pairs = cf_pairs | append: '[[CFEND]]' | remove: '[[CFI]][[CFEND]]' | remove: '[[CFEND]]' -%}
 {%- comment -%}
-  Live numbers: tokens such as {{stock_count}} or {{price_min_ratti}} in a question or an answer
+  Live numbers (SEO note of 9 Dec 2026, job 2): tokens such as {{stock_count}} or {{price_min_ratti}} in a question or an answer
   become the collection's pc_data.stats values (snippets/collection-stats.liquid). A sentence whose
   token has no value is left out, and a question left without an answer is not shown.
 {%- endcomment -%}

@@ -83,7 +83,7 @@
 {%- assign copy_tagline = copy_tagline | strip -%}
 {%- capture copy_description -%}{%- render 'collection-copy', part: 'description' -%}{%- endcapture -%}
 {%- assign copy_description = copy_description | strip -%}
-{%- comment -%} Live numbers (pc_data.stats, written nightly — snippets/collection-stats.liquid): the writer's tokens in the copy become today's figures {%- endcomment -%}
+{%- comment -%} Live numbers (SEO note of 9 Dec 2026, job 2; pc_data.stats, written nightly — snippets/collection-stats.liquid): the writer's tokens in the copy become today's figures {%- endcomment -%}
 {%- capture copy_description -%}{%- render 'collection-stats', part: 'tokens', collection: collection, text: copy_description -%}{%- endcapture -%}
 {%- assign copy_description = copy_description | strip -%}
 {%- assign copy_paragraphs = copy_description | split: '||' -%}

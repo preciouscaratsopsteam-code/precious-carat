@@ -183,7 +183,7 @@
     {%- assign _pc_carats = product.metafields.custom.weight_carats -%}
     {%- assign _pc_lab = product.metafields.custom.cert_lab -%}
     {%- if rich -%}
-      {%- comment -%} Ratti is worked out, never read from storage: carats ÷ 0.90, to one decimal (SEO note 9 Dec 2026; the collection numbers in pc_data.stats use the same formula). The stored value is the fallback when a stone has no carat weight. {%- endcomment -%}
+      {%- comment -%} Ratti is worked out, never read from storage: carats ÷ 0.90, to one decimal (SEO note of 9 Dec 2026; the collection numbers in pc_data.stats use the same formula). The stored value is the fallback when a stone has no carat weight. {%- endcomment -%}
       {%- assign _pc_ratti = product.metafields.custom.weight_ratti -%}
       {%- assign _pc_ct_num = _pc_carats | times: 1.0 -%}
       {%- if _pc_ct_num > 0 -%}{%- assign _pc_ratti = _pc_ct_num | divided_by: 0.9 -%}{%- endif -%}
