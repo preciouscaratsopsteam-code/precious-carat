@@ -51,7 +51,8 @@
               {%- liquid
                 assign hindi_name = block.settings.hindi_name
                 if hindi_name == blank
-                  case block.settings.name | downcase | strip
+                  assign gem_key = block.settings.name | downcase | strip
+                  case gem_key
                     when 'ruby'
                       assign hindi_name = 'Manik'
                     when 'pearl'
