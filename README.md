@@ -172,7 +172,7 @@ Templates that return data instead of a page:
 - **Hierarchy.** Parent and child collections come from collection metafields, with a built-in fallback ([snippets/crumb-parent.liquid](snippets/crumb-parent.liquid), [snippets/collection-children.liquid](snippets/collection-children.liquid)). The visible breadcrumb and the BreadcrumbList schema read the same source.
 - **Editorial copy** per gem lives in code, in the `cht-*` snippets (about, benefits, who should wear, pricing and origins, care, buyer awareness, FAQ) and [snippets/collection-copy.liquid](snippets/collection-copy.liquid). The same copy feeds the gem guide pages (`/pages/<gem>-gem-guide`).
 - **FAQ.** The content team fills the collection's FAQ metafield in Shopify admin; the code FAQ is the fallback.
-- **Live numbers.** A nightly job writes each collection's stock count, price and weight ranges, labs and price percentiles to the `pc.stats` metafield. The page prints them under the title, in place of the writer's tokens (`{{stock_count}}`, `{{price_min_ratti}}`…) and, on stone pages, as the price table in Pricing & origins. Details: [marketing/collection-stats/README.md](marketing/collection-stats/README.md).
+- **Live numbers.** A nightly job writes each collection's stock count, price and weight ranges, labs and price percentiles to the `pc_data.stats` metafield. The page prints them under the title, in place of the writer's tokens (`{{stock_count}}`, `{{price_min_ratti}}`…) and, on stone pages, as the price table in Pricing & origins. Details: [marketing/collection-stats/README.md](marketing/collection-stats/README.md).
 - **Child pages** (origin, variety and weight pages such as Burma Ruby or Ruby 5 Ratti) show only their own description and FAQ and link to the parent stone for the guide tabs. Section setting "Child pages show only their own text".
 - **Related posts.** Up to three Journal posts tagged with the collection's handle.
 
@@ -225,7 +225,7 @@ Online Store → Themes → Customize → Theme settings. Groups: Colors, Typogr
 | Product | `custom.primary_collection`, `custom.planetary_alignment`, `custom.energisation_video` | Breadcrumb, planetary block |
 | Collection | `custom.parent_collection`, `custom.child_collections` | Hierarchy, breadcrumb, child tiles |
 | Collection | `custom.body`, `custom.faq`, `custom.canonical_url` | Long copy, FAQ, canonical |
-| Collection | `pc.stats` (JSON, written nightly by a job) | Live line under the title, tokens in the copy, price table: [marketing/collection-stats/](marketing/collection-stats/) |
+| Collection | `pc_data.stats` (JSON, written nightly by a job) | Live line under the title, tokens in the copy, price table: [marketing/collection-stats/](marketing/collection-stats/) |
 | Article | `custom.byline_role` = `written` or `reviewed` | Byline wording for one article (default in the Article section settings) |
 | Any | `seo.hidden` = 1 | Out of the sitemap and `noindex` |
 
@@ -306,7 +306,7 @@ Each folder under [marketing/](marketing/) has a README written as a dated log: 
 | [seo-brief/](marketing/seo-brief/) | SEO developer brief v2: new header and footer, collection hierarchy, 70 variant collections deleted with 76 redirects, 47 collections created, structured data | Oct 2026 |
 | [schema-fixes/](marketing/schema-fixes/) | Six structured-data fixes, and a script that fills each product's `custom.video_meta` from Vimeo | Oct 2026 |
 | [seo-round2/](marketing/seo-round2/) | Second SEO round: sold gems hidden from collections, 92 articles with links repaired, alt text written to about 37,000 images, canonical consolidation | Nov 2026 |
-| [collection-stats/](marketing/collection-stats/) | Nightly job that writes each collection's live numbers (`pc.stats`) for the collection page | Dec 2026 |
+| [collection-stats/](marketing/collection-stats/) | Nightly job that writes each collection's live numbers (`pc_data.stats`) for the collection page | Dec 2026 |
 | [shopflo-removal/](marketing/shopflo-removal/) | Removal of the previous checkout (Shopflo) from the theme during the move to GoKwik | Oct 2026 |
 | [meta-capi/](marketing/meta-capi/), [openai-capi/](marketing/openai-capi/), [openai-feed/](marketing/openai-feed/), [google-feed/](marketing/google-feed/) | The jobs and feeds described above | ongoing |
 | [bing-uet-setup.md](marketing/bing-uet-setup.md) | Microsoft Ads UET tag and enhanced conversions | Sep 2026 |

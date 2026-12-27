@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nightly collection numbers: writes the JSON metafield pc.stats on every collection.
+"""Nightly collection numbers: writes the JSON metafield pc_data.stats on every collection.
 
 For each collection it reads the in-stock products and works out the stock count, the price
 range per carat and per ratti, the weight range, the labs, the unheated share and the price
@@ -7,7 +7,7 @@ percentiles (SEO developer note, 9 Dec 2026, job 2). The theme reads the metafie
 snippets/collection-stats.liquid. See README.md in this folder.
 
   python3 collection_stats.py                  dry run: prints the numbers, writes nothing
-  python3 collection_stats.py --apply          writes pc.stats on every collection
+  python3 collection_stats.py --apply          writes pc_data.stats on every collection
   python3 collection_stats.py --only ruby      one collection (repeatable)
   python3 collection_stats.py --fixture f.json compute from a saved product list (tests)
 
@@ -18,6 +18,8 @@ This repository and its Actions logs are public: the script prints catalogue tot
 import argparse, datetime, json, math, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 API_VERSION = "2026-10"   # an older version does not list every collection (8 of 177 were missing on 2025-07)
+NAMESPACE = "pc_data"     # the SEO note asks for "pc"; Shopify refuses a namespace under 3 characters
+KEY = "stats"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RATTI_IN_CARATS = 0.90          # 1 ratti = 0.90 carat, so ratti = carats / 0.90
 MIN_FOR_PERCENTILES = 8
@@ -106,7 +108,7 @@ def eligible(product, collection):
 
 
 def compute(collection, products, today):
-    """The pc.stats value for one collection. `products` are its members, eligible or not."""
+    """The pc_data.stats value for one collection. `products` are its members, eligible or not."""
     stones = [p for p in products if eligible(p, collection)]
     out = {"stock_count": len(stones), "updated": today.isoformat()}
     if not stones:
@@ -300,7 +302,7 @@ def report_gaps(products):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--apply", action="store_true", help="write pc.stats (default: dry run)")
+    ap.add_argument("--apply", action="store_true", help="write pc_data.stats (default: dry run)")
     ap.add_argument("--only", action="append", default=[], help="collection handle (repeatable)")
     ap.add_argument("--fixture", help="JSON file {collection:{handle,title}, products:[...]} instead of the store")
     a = ap.parse_args()
@@ -325,16 +327,16 @@ def main():
                   "%s - %s" % (d["weight_min_ct"], d["weight_max_ct"]), d["pct_unheated"], d["labs"]))
         else:
             print("%-36s %6d" % (c["handle"][:36], 0))
-        payload.append({"ownerId": c["id"], "namespace": "pc", "key": "stats", "type": "json",
+        payload.append({"ownerId": c["id"], "namespace": NAMESPACE, "key": KEY, "type": "json",
                         "value": json.dumps(s, ensure_ascii=False, separators=(",", ":"))})
     if not a.apply:
-        print("\nDry run: nothing written. %d collections would get pc.stats (--apply to write)." % len(payload))
+        print("\nDry run: nothing written. %d collections would get pc_data.stats (--apply to write)." % len(payload))
         return
     for i in range(0, len(payload), 25):
         r = gql(SET_Q, {"m": payload[i:i + 25]})["metafieldsSet"]
         if r["userErrors"]:
             sys.exit("metafieldsSet refused: %s" % json.dumps(r["userErrors"])[:500])
-    print("\nWrote pc.stats on %d collections (%s)." % (len(payload), today.isoformat()))
+    print("\nWrote pc_data.stats on %d collections (%s)." % (len(payload), today.isoformat()))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Collection numbers: once a night, work out each collection's live figures from its in-stock
 # products (stock count, price range per carat and per ratti, weight range, labs, unheated share,
-# price percentiles) and write them to the collection metafield pc.stats. The collection page
+# price percentiles) and write them to the collection metafield pc_data.stats. The collection page
 # prints them (snippets/collection-stats.liquid): the line under the title, the tokens in the
 # copy and the price table. marketing/collection-stats/README.md has the details.
 #

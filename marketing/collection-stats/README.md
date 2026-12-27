@@ -1,4 +1,4 @@
-# Collection numbers (pc.stats)
+# Collection numbers (pc_data.stats)
 
 Job 2 of the SEO developer note of 9 Dec 2026: every collection page shows live numbers from its
 own stock, and nobody edits them by hand.
@@ -6,7 +6,7 @@ own stock, and nobody edits them by hand.
 ## How it works
 
 ```
-Products (Shopify) ──> collection_stats.py, once a night ──> collection metafield pc.stats (JSON)
+Products (Shopify) ──> collection_stats.py, once a night ──> collection metafield pc_data.stats (JSON)
                                                                        │
                               collection page (snippets/collection-stats.liquid) reads it
 ```
@@ -14,7 +14,9 @@ Products (Shopify) ──> collection_stats.py, once a night ──> collection 
 1. **The job** ([collection_stats.py](collection_stats.py), run by
    [.github/workflows/collection-stats.yml](../../.github/workflows/collection-stats.yml) at about
    02:00 India time) reads every active product once, then each collection's members, and writes
-   one metafield per collection: namespace `pc`, key `stats`, type `json`.
+   one metafield per collection: namespace `pc_data`, key `stats`, type `json`.
+   (The SEO note names the namespace `pc`. Shopify refuses a namespace shorter than three
+   characters, so it is `pc_data`.)
 2. **The theme** prints it in three places:
    - a line under the page title: stock count, weight range, price range per ratti, labs, date;
    - tokens in the collection description, the `custom.body` copy and the FAQ field;
@@ -75,7 +77,7 @@ sentence. Tokens are not replaced in the SEO title and meta description fields.
 python3 marketing/collection-stats/test_collection_stats.py     # unit tests, no store access
 python3 marketing/collection-stats/collection_stats.py          # dry run: prints, writes nothing
 python3 marketing/collection-stats/collection_stats.py --only ruby --only emerald
-python3 marketing/collection-stats/collection_stats.py --apply  # writes pc.stats
+python3 marketing/collection-stats/collection_stats.py --apply  # writes pc_data.stats
 ```
 
 Credentials: `SHOPIFY_SHOP`, `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` in the environment or in

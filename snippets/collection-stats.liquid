@@ -1,5 +1,5 @@
 {%- comment -%}
-  Live collection numbers from the pc.stats metafield (JSON). A nightly job writes it for
+  Live collection numbers from the pc_data.stats metafield (JSON). A nightly job writes it for
   every collection from the in-stock products: marketing/collection-stats/collection_stats.py,
   run by .github/workflows/collection-stats.yml. Nobody edits these figures by hand.
 
@@ -23,7 +23,7 @@
          {%- capture x -%}{%- render 'collection-stats', part: 'tokens', collection: collection, text: x -%}{%- endcapture -%}
 {%- endcomment -%}
 {%- liquid
-  assign pcs = collection.metafields.pc.stats.value
+  assign pcs = collection.metafields.pc_data.stats.value
   assign pcs_ok = false
   assign pcs_stock = pcs.stock_count | default: 0 | plus: 0
   if pcs_stock > 0 and pcs.updated != blank
